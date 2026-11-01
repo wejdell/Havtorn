@@ -79,9 +79,6 @@ namespace Havtorn
 		ENGINE_API SStaticMeshDrawData* ProcessStaticGeometry(SRenderView* renderView, const std::vector<SDrawCallData>& drawCallData, const std::vector<SGraphicsMaterialAsset*>& materialAssets, const SSceneLightCollection& sceneLights, const bool doCulling, const SSphere& boundingSphere, const SFrustum& viewFrustum, const SMatrix& meshTransformMatrix, const U32 drawID, const U32 meshAssetID, const U64 assetRequester) const;
 		ENGINE_API SMaterialProcessingResult ProcessMaterialData(SRenderView* renderView, const SEngineGraphicsMaterial& material, const U64 assetRequester) const;
 
-		// TODO.NW: Technically missing non-ui screen space sprite here, before tonemapping. Haven't really used that but supported it before the rework
-		ENGINE_API void AddDefaultPasses(SRenderView* renderView, const bool runEditorDataPasses) const;
-		
 	private:
 		CRenderManager* RenderManager = nullptr;
 		CRenderStateManager* StateManager = nullptr;

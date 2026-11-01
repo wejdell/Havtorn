@@ -251,6 +251,10 @@ namespace Havtorn
 		ENGINE_API bool HasRenderView(const U64 id);
 		ENGINE_API std::map<U64, SRenderView>* GetRenderViews();
 
+		// TODO.NW: Technically missing non-ui screen space sprite here, before tonemapping. Haven't really used that but supported it before the rework
+		ENGINE_API void AddDefaultPasses(SRenderView* renderView, const bool runEditorDataPasses);
+		ENGINE_API void AddPostProcessingPasses(SRenderView* renderView);
+
 		ENGINE_API SPostProcessingBufferData GetPostProcessingBufferData() const;
 		ENGINE_API void SetPostProcessingBufferData(const SPostProcessingBufferData& data);
 

@@ -457,7 +457,7 @@ namespace Havtorn
 
 		const CRenderSystem* renderSystem = GEngine::GetWorld()->GetSystem<CRenderSystem>();
 		renderSystem->ProcessRenderView(renderView, scene, viewData, true);
-		renderSystem->AddDefaultPasses(renderView, false);
+		renderManager->AddDefaultPasses(renderView, false);
 
 		{
 			const SVector4 directionalLightDirection = SVector4(PreviewLightDirection, 0.0f);

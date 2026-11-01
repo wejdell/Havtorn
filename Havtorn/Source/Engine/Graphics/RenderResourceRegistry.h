@@ -141,7 +141,7 @@ namespace Havtorn
 		void TouchResources(const std::vector<SRenderResourceHandle>& handles);
 		void Allocate();
 		void Deallocate(const ERenderResourceDeallocationStrategy deallocationStrategy);
-		void ClearResources();
+		void ClearSharedResources();
 
 		ENGINE_API SRenderResource* GetResource(const SRenderResourceHandle& handle);
 		ENGINE_API const std::vector<SRenderResource>& GetResources() const;

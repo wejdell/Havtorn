@@ -3,6 +3,8 @@
 #pragma once
 
 #include "SharedRendererData.h"
+#include "GeometryRenderer.h"
+#include "LightRenderer.h"
 
 namespace Havtorn
 {
@@ -11,7 +13,12 @@ namespace Havtorn
 	class CRenderStateManager;
 	struct SRenderResource;
 
-	struct SStaticMeshThumbnailPassData
+	struct SObjectBufferData
+	{
+		SMatrix ToWorld = SMatrix::Identity;
+	};
+
+	struct SStaticMeshThumbnailRenderData
 	{
 		SRenderResource* ObjectBuffer = nullptr;
 		SRenderResource* ViewDataBuffer = nullptr;
@@ -20,19 +27,35 @@ namespace Havtorn
 		U32 IndexCount = 0;
 	};
 
-	struct SSkeletalMeshThumbnailPassData
+	struct SSkeletalMeshThumbnailRenderData
 	{
 		SRenderResource* ObjectBuffer = nullptr;
 		SRenderResource* ViewDataBuffer = nullptr;
 		SRenderResource* VertexBuffer = nullptr;
 		SRenderResource* IndexBuffer = nullptr;
 		SRenderResource* BoneBuffer = nullptr;
-		SRenderResource* AnimDataBuffer = nullptr; // TODO.NW: This should probably be removed 
-		SRenderResource* TransformBuffer = nullptr; // TODO.NW: This is not needed for thumbnail rendering. Would need a new input layout and vertex shader input to  remove it
+		SRenderResource* TransformBuffer = nullptr; // TODO.NW: This is not needed for thumbnail rendering. Would need a new input layout and vertex shader input to remove it
 		U32 IndexCount = 0;
 	};
 
-	struct SCubemapTexturePassData
+	struct SMaterialThumbnailRenderData
+	{
+		SGeometryTargetRenderData GeometryTargetData;
+		SGeometryConstantRenderData ViewData;
+		SStaticMeshRenderData MeshData; 
+		SLightConstantRenderData LightConstantData;
+		SDirectionalLightRenderData LightData;
+		SSkyboxRenderData SkyboxData;
+		SMainTargetRenderData TargetData;
+	};
+
+	struct STextureThumbnailRenderData
+	{
+		SRenderResource* RenderTarget = nullptr;
+		SRenderResource* TextureResource = nullptr;
+	};
+
+	struct SCubemapThumbnailRenderData
 	{
 		SRenderResource* TransformBuffer = nullptr;
 		SRenderResource* UVRectBuffer = nullptr;
@@ -48,16 +71,19 @@ namespace Havtorn
 		~CThumbnailRenderer() = default;
 		bool Init(CRHI* rhi, CRenderManager* manager);
 
-		void SetupRender(const SMainTargetRenderData& targetData);
-		void RenderStaticMeshThumbnail(const SStaticMeshThumbnailPassData& passData);
-		void RenderSkeletalMeshThumbnail(const SSkeletalMeshThumbnailPassData& passData);
-		void RenderCubemapTextureThumbnail(const SCubemapTexturePassData& passData);
+		ENGINE_API void SetupRender(const SMainTargetRenderData& targetData);
+		ENGINE_API void RenderStaticMeshThumbnail(const SStaticMeshThumbnailRenderData& renderData);
+		ENGINE_API void RenderSkeletalMeshThumbnail(const SSkeletalMeshThumbnailRenderData& renderData);
+		ENGINE_API void RenderMaterialThumbnail(const SMaterialThumbnailRenderData& renderData);
+		ENGINE_API void RenderTextureThumbnail(const STextureThumbnailRenderData& renderData);
+		ENGINE_API void RenderCubemapTextureThumbnail(const SCubemapThumbnailRenderData& renderData);
 	
 	private:
 		U16 StaticMeshThumbnailPSOIndex = 0;
 		U16 SkeletalMeshThumbnailPSOIndex = 0;
 		U16 CubemapTextureThumbnailPSOIndex = 0;
 
+		CRenderManager* RenderManager = nullptr;
 		CRenderStateManager* RenderStateManager = nullptr;
 	};
 }

@@ -11,7 +11,8 @@ namespace Havtorn
 {
 	bool CThumbnailRenderer::Init(CRHI* /*rhi*/, CRenderManager* manager)
 	{
-		RenderStateManager = &manager->GetRenderStateManager();
+		RenderManager = manager;
+		RenderStateManager = &RenderManager->GetRenderStateManager();
 
 		const SPSODescription staticMeshThumbnail =
 		{
@@ -66,7 +67,7 @@ namespace Havtorn
 		RenderStateManager->OMSetRenderTargets({ targetData.MainRenderTarget }, targetData.DepthTexture);
 	}
 
-	void CThumbnailRenderer::RenderStaticMeshThumbnail(const SStaticMeshThumbnailPassData& passData)
+	void CThumbnailRenderer::RenderStaticMeshThumbnail(const SStaticMeshThumbnailRenderData& renderData)
 	{
 		// TODO.NW: Figure out why the depth doesn't work
 		
@@ -75,19 +76,19 @@ namespace Havtorn
 
 		RenderStateManager->TrySetPipelineStateObject(StaticMeshThumbnailPSOIndex);
 
-		RenderStateManager->IASetVertexBuffer(0, *passData.VertexBuffer->DataBuffer);
-		RenderStateManager->IASetIndexBuffer(*passData.IndexBuffer->DataBuffer);
+		RenderStateManager->IASetVertexBuffer(0, *renderData.VertexBuffer->DataBuffer);
+		RenderStateManager->IASetIndexBuffer(*renderData.IndexBuffer->DataBuffer);
 
-		RenderStateManager->VSSetConstantBuffer(0, *passData.ViewDataBuffer->DataBuffer);
-		RenderStateManager->VSSetConstantBuffer(1, *passData.ObjectBuffer->DataBuffer);
+		RenderStateManager->VSSetConstantBuffer(0, *renderData.ViewDataBuffer->DataBuffer);
+		RenderStateManager->VSSetConstantBuffer(1, *renderData.ObjectBuffer->DataBuffer);
 
-		RenderStateManager->PSSetConstantBuffer(0, *passData.ViewDataBuffer->DataBuffer);
+		RenderStateManager->PSSetConstantBuffer(0, *renderData.ViewDataBuffer->DataBuffer);
 	
-		RenderStateManager->DrawIndexed(passData.IndexCount, 0, 0);
+		RenderStateManager->DrawIndexed(renderData.IndexCount, 0, 0);
 		CRenderManager::NumberOfDrawCallsThisFrame++;
 	}
 
-	void CThumbnailRenderer::RenderSkeletalMeshThumbnail(const SSkeletalMeshThumbnailPassData& passData)
+	void CThumbnailRenderer::RenderSkeletalMeshThumbnail(const SSkeletalMeshThumbnailRenderData& renderData)
 	{
 		// TODO.NW: Figure out why the depth doesn't work
 
@@ -96,27 +97,47 @@ namespace Havtorn
 
 		RenderStateManager->TrySetPipelineStateObject(SkeletalMeshThumbnailPSOIndex);
 
-		RenderStateManager->IASetVertexBuffers(0, { passData.VertexBuffer, passData.AnimDataBuffer, passData.TransformBuffer });
-		RenderStateManager->IASetIndexBuffer(*passData.IndexBuffer->DataBuffer);
+		RenderStateManager->IASetVertexBuffers(0, std::vector<SRenderResource*>{ renderData.VertexBuffer, renderData.TransformBuffer });
+		RenderStateManager->IASetIndexBuffer(*renderData.IndexBuffer->DataBuffer);
 
-		RenderStateManager->VSSetConstantBuffer(0, *passData.ViewDataBuffer->DataBuffer);
-		RenderStateManager->VSSetConstantBuffer(1, *passData.ObjectBuffer->DataBuffer);
-		RenderStateManager->VSSetConstantBuffer(2, *passData.BoneBuffer->DataBuffer);
+		RenderStateManager->VSSetConstantBuffer(0, *renderData.ViewDataBuffer->DataBuffer);
+		RenderStateManager->VSSetConstantBuffer(1, *renderData.ObjectBuffer->DataBuffer);
+		RenderStateManager->VSSetConstantBuffer(2, *renderData.BoneBuffer->DataBuffer);
 
-		RenderStateManager->PSSetConstantBuffer(0, *passData.ViewDataBuffer->DataBuffer);
+		RenderStateManager->PSSetConstantBuffer(0, *renderData.ViewDataBuffer->DataBuffer);
 
-		RenderStateManager->DrawIndexed(passData.IndexCount, 0, 0);
+		RenderStateManager->DrawIndexed(renderData.IndexCount, 0, 0);
 		CRenderManager::NumberOfDrawCallsThisFrame++;
 	}
 
-	void CThumbnailRenderer::RenderCubemapTextureThumbnail(const SCubemapTexturePassData& passData)
+	void CThumbnailRenderer::RenderMaterialThumbnail(const SMaterialThumbnailRenderData& renderData)
+	{
+		RenderManager->GeometryRenderer.SetupRender(renderData.ViewData, renderData.GeometryTargetData);
+		RenderManager->GeometryRenderer.RenderStaticMesh(renderData.MeshData);
+		RenderManager->LightRenderer.SetupLightRender(renderData.ViewData, renderData.LightConstantData, renderData.TargetData);
+		RenderManager->LightRenderer.RenderDirectionalLight(renderData.LightData);
+		RenderManager->LightRenderer.RenderSkybox(renderData.SkyboxData);
+	}
+
+	void CThumbnailRenderer::RenderTextureThumbnail(const STextureThumbnailRenderData& renderData)
+	{
+		RenderManager->FullscreenRenderer.Render(
+			SFullscreenRenderData{ 
+				.PixelShader = EPixelShaders::FullscreenCopy, 
+				.BlendState = EBlendStates::Disable,
+				.RenderTarget = renderData.RenderTarget,
+				.TextureResource1 = renderData.TextureResource
+			});
+	}
+
+	void CThumbnailRenderer::RenderCubemapTextureThumbnail(const SCubemapThumbnailRenderData& renderData)
 	{
 		RenderStateManager->TrySetPipelineStateObject(CubemapTextureThumbnailPSOIndex);
 
 		RenderStateManager->IASetVertexBuffer(0, RenderStateManager->VertexBuffers[STATIC_U8(EVertexBufferPrimitives::SkyboxCube)]);
 		RenderStateManager->IASetIndexBuffer(RenderStateManager->IndexBuffers[STATIC_U8(EDefaultIndexBuffers::SkyboxCube)]);
 
-		passData.CubemapTexture->RenderTexture->SetAsPSResourceOnSlot(0);
+		renderData.CubemapTexture->RenderTexture->SetAsPSResourceOnSlot(0);
 
 		RenderStateManager->DrawIndexed(36, 0, 0);
 		CRenderManager::NumberOfDrawCallsThisFrame++;

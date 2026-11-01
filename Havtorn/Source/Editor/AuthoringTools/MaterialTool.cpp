@@ -410,6 +410,6 @@ namespace Havtorn
 				});
 		}
 
-		renderSystem->AddDefaultPasses(renderView, false);
+		renderManager->AddDefaultPasses(renderView, false);
 	}
 }

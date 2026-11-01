@@ -302,7 +302,7 @@ namespace Havtorn
 		ResourceLifetimes.resize(Resources.size(), 0);
 	}
 
-	void CRenderResourceRegistry::ClearResources()
+	void CRenderResourceRegistry::ClearSharedResources()
 	{
 		for (U64 index = 0; index < Resources.size(); index++)
 		{

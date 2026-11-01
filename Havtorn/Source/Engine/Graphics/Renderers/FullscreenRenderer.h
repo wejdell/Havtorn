@@ -103,10 +103,10 @@ namespace Havtorn
 		HV_ASSERT_BUFFER(SFrameBufferData)
 
 	public:
-		void Render(const SFullscreenRenderData& renderData);
-		void RenderBilateralBlur(const SBilateralBlurRenderData& renderData);
-		void RenderGaussianBlur(const SGaussianBlurRenderData& renderData);
-		void Render(const EPixelShaders effect, const EBlendStates blendState);
+		ENGINE_API void Render(const SFullscreenRenderData& renderData);
+		ENGINE_API void RenderBilateralBlur(const SBilateralBlurRenderData& renderData);
+		ENGINE_API void RenderGaussianBlur(const SGaussianBlurRenderData& renderData);
+		ENGINE_API void Render(const EPixelShaders effect, const EBlendStates blendState);
 
 	private:
 		CFullscreenRenderer() = default;
