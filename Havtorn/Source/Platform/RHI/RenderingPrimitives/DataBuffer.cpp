@@ -48,6 +48,11 @@ namespace Havtorn
 		return VertexBufferOffset;
 	}
 
+	std::string_view CDataBuffer::GetName() const
+	{
+		return Name;
+	}
+
 	CDataBuffer::CDataBuffer(const std::string& name, ID3D11DeviceContext* context, ID3D11Buffer* buffer)
 		: Name(name)
 		, Context(context)

@@ -248,8 +248,8 @@ namespace Havtorn
                 SDrawCallData& drawCallData = meshAsset.DrawCallData[i];
 
                 // TODO.NW: Check for existing buffers
-                drawCallData.VertexBufferIndex = RenderManager->RenderStateManager.AddVertexBuffer(mesh.Vertices);
-                drawCallData.IndexBufferIndex = RenderManager->RenderStateManager.AddIndexBuffer(mesh.Indices);
+                drawCallData.VertexBufferIndex = RenderManager->RenderStateManager.AddVertexBuffer(std::string(meshAsset.Name + "_" + std::to_string(i)).c_str(), mesh.Vertices);
+                drawCallData.IndexBufferIndex = RenderManager->RenderStateManager.AddIndexBuffer(std::string(meshAsset.Name + "_" + std::to_string(i)).c_str(), mesh.Indices);
                 drawCallData.VertexStrideIndex = 0;
                 drawCallData.VertexOffsetIndex = 0;
 
@@ -285,8 +285,8 @@ namespace Havtorn
                 SDrawCallData& drawCallData = meshAsset.DrawCallData[i];
 
                 // TODO.NW: Check for existing buffers
-                drawCallData.VertexBufferIndex = RenderManager->RenderStateManager.AddVertexBuffer(mesh.Vertices);
-                drawCallData.IndexBufferIndex = RenderManager->RenderStateManager.AddIndexBuffer(mesh.Indices);
+                drawCallData.VertexBufferIndex = RenderManager->RenderStateManager.AddVertexBuffer(std::string(meshAsset.Name + "_" + std::to_string(i)).c_str(), mesh.Vertices);
+                drawCallData.IndexBufferIndex = RenderManager->RenderStateManager.AddIndexBuffer(std::string(meshAsset.Name + "_" + std::to_string(i)).c_str(), mesh.Indices);
                 drawCallData.VertexStrideIndex = 2;
                 drawCallData.VertexOffsetIndex = 0;
 

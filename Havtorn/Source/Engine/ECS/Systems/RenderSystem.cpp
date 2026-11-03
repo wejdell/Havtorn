@@ -23,7 +23,6 @@ namespace Havtorn
 		, World(world)
 	{
 		StateManager = &RenderManager->GetRenderStateManager();
-		//RenderResourceRegistry = &RenderManager->GetRenderResourceRegistry();
 		AssetRegistry = GEngine::GetAssetRegistry();
 	}
 
@@ -253,7 +252,7 @@ namespace Havtorn
 					STextureCubeAsset* asset = AssetRegistry->RequestAssetData<STextureCubeAsset>(environmentLightComp->AssetReference, environmentLightComp->Owner.GUID);
 					if (asset != nullptr)
 					{
-						renderView->SkyboxCubemapTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture("Skybox Cubemap", &asset->RenderTexture);
+						renderView->SkyboxCubemapTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture(&asset->RenderTexture, renderView->RenderViewID);
 					}
 				}
 			}
@@ -280,7 +279,7 @@ namespace Havtorn
 				.LightBufferData = { .ToDirectionalLight = -lightComponent->Direction, .DirectionalLightColor = lightComponent->Color },
 				.ShadowmapBufferData = bufferData[0],
 				.VolumetricBufferData = ProcessVolumetricLightData(volumetricLightComp),
-				.CubemapTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture(cubemapTextureAsset->Name.c_str(), &cubemapTextureAsset->RenderTexture),
+				.CubemapTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture(&cubemapTextureAsset->RenderTexture, renderView->RenderViewID),
 				.ShadowmapViewportIndex = viewportIndices[0],
 				.RenderVolumetrics = hasActiveVolumetricLightComp
 			});
@@ -420,9 +419,8 @@ namespace Havtorn
 		for (const SDrawCallData& drawCallData : asset->DrawCallData)
 		{
 			SPrimitiveData primitiveData;
-			// TODO.NW: Need unique names for all these resources, including materials
-			primitiveData.VertexBufferHandle = renderView->RenderResourceRegistry->DeclareVertexBuffer<SSkeletalMeshVertex>("VertexBuffer", &RenderManager->GetRenderStateManager().VertexBuffers[drawCallData.VertexBufferIndex]);
-			primitiveData.IndexBufferHandle = renderView->RenderResourceRegistry->DeclareIndexBuffer("IndexBuffer", &RenderManager->GetRenderStateManager().IndexBuffers[drawCallData.IndexBufferIndex]);
+			primitiveData.VertexBufferHandle = renderView->RenderResourceRegistry->DeclareVertexBuffer<SSkeletalMeshVertex>(&RenderManager->GetRenderStateManager().VertexBuffers[drawCallData.VertexBufferIndex], renderView->RenderViewID);
+			primitiveData.IndexBufferHandle = renderView->RenderResourceRegistry->DeclareIndexBuffer(&RenderManager->GetRenderStateManager().IndexBuffers[drawCallData.IndexBufferIndex], renderView->RenderViewID);
 			primitiveData.IndexCount = drawCallData.IndexCount;
 			primitiveDataOnly.push_back(primitiveData);
 
@@ -557,9 +555,7 @@ namespace Havtorn
 
 			if (!renderView->DrawData.WorldSpaceSpriteDrawData.contains(drawID))
 			{
-				// TODO.NW: Need unique names for all external assets that are declared, maybe if they are external they
-				// can just use the asset ref ID as resource ID?
-				SRenderResourceHandle spriteTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture(asset->Name.c_str(), &asset->RenderTexture);
+				SRenderResourceHandle spriteTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture(&asset->RenderTexture, renderView->RenderViewID);
 				renderView->DrawData.WorldSpaceSpriteDrawData.emplace(drawID, SSpriteDrawData{ .SpriteTextureHandle = spriteTextureHandle });
 			}
 
@@ -581,7 +577,7 @@ namespace Havtorn
 			{
 				// TODO.NW: Need unique names for all external assets that are declared, maybe if they are external they
 				// can just use the asset ref ID as resource ID?
-				SRenderResourceHandle spriteTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture(asset->Name.c_str(), &asset->RenderTexture);
+				SRenderResourceHandle spriteTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture(&asset->RenderTexture, renderView->RenderViewID);
 				renderView->DrawData.ScreenSpaceSpriteDrawData.emplace(drawID, SSpriteDrawData{ .SpriteTextureHandle = spriteTextureHandle });
 			}
 
@@ -629,7 +625,7 @@ namespace Havtorn
 			{
 				// TODO.NW: Need unique names for all external assets that are declared, maybe if they are external they
 				// can just use the asset ref ID as resource ID?
-				SRenderResourceHandle spriteTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture("Sprite", &asset->RenderTexture);
+				SRenderResourceHandle spriteTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture(&asset->RenderTexture, renderView->RenderViewID);
 				renderView->DrawData.ScreenSpaceSpriteDrawData.emplace(drawID, SSpriteDrawData{ .SpriteTextureHandle = spriteTextureHandle });
 			}
 
@@ -699,9 +695,8 @@ namespace Havtorn
 		for (const SDrawCallData& data : drawCallData)
 		{
 			SPrimitiveData primitiveData;
-			// TODO.NW: Need unique names for all these resources, including materials
-			primitiveData.VertexBufferHandle = renderView->RenderResourceRegistry->DeclareVertexBuffer<SStaticMeshVertex>("VertexBuffer", &RenderManager->GetRenderStateManager().VertexBuffers[data.VertexBufferIndex]);
-			primitiveData.IndexBufferHandle = renderView->RenderResourceRegistry->DeclareIndexBuffer("IndexBuffer", &RenderManager->GetRenderStateManager().IndexBuffers[data.IndexBufferIndex]);
+			primitiveData.VertexBufferHandle = renderView->RenderResourceRegistry->DeclareVertexBuffer<SStaticMeshVertex>(&RenderManager->GetRenderStateManager().VertexBuffers[data.VertexBufferIndex], renderView->RenderViewID);
+			primitiveData.IndexBufferHandle = renderView->RenderResourceRegistry->DeclareIndexBuffer(&RenderManager->GetRenderStateManager().IndexBuffers[data.IndexBufferIndex], renderView->RenderViewID);
 			primitiveData.IndexCount = data.IndexCount;
 			primitiveDataOnly.push_back(primitiveData);
 
@@ -766,8 +761,7 @@ namespace Havtorn
 		std::vector<SRenderResourceHandle> textureHandles;
 		for (auto& [textureUID, texture] : uniqueMaterialTextures)
 		{
-			// TODO.NW: Need unique names for all these resources, including buffers
-			textureHandles.push_back(renderView->RenderResourceRegistry->DeclareRenderTexture("MaterialTexture", &texture));
+			textureHandles.push_back(renderView->RenderResourceRegistry->DeclareRenderTexture(&texture, renderView->RenderViewID));
 		}
 
 		// Post Processing material buffer: Assigning runtime index from unique texture set

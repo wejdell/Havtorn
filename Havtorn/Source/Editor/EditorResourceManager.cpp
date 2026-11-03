@@ -58,9 +58,8 @@ namespace Havtorn
 			for (const SDrawCallData& data : meshAsset->DrawCallData)
 			{
 				SPrimitiveData primitiveData;
-				// TODO.NW: Need unique names for all these resources, including materials
-				primitiveData.VertexBufferHandle = renderView->RenderResourceRegistry->DeclareVertexBuffer<SStaticMeshVertex>(std::string(std::string("VB") + std::to_string(data.VertexBufferIndex)).c_str(), &RenderManager->GetRenderStateManager().VertexBuffers[data.VertexBufferIndex]);
-				primitiveData.IndexBufferHandle = renderView->RenderResourceRegistry->DeclareIndexBuffer(std::string(std::string("IB") + std::to_string(data.IndexBufferIndex)).c_str(), &RenderManager->GetRenderStateManager().IndexBuffers[data.IndexBufferIndex]);
+				primitiveData.VertexBufferHandle = renderView->RenderResourceRegistry->DeclareVertexBuffer<SStaticMeshVertex>(&RenderManager->GetRenderStateManager().VertexBuffers[data.VertexBufferIndex], renderView->RenderViewID);
+				primitiveData.IndexBufferHandle = renderView->RenderResourceRegistry->DeclareIndexBuffer(&RenderManager->GetRenderStateManager().IndexBuffers[data.IndexBufferIndex], renderView->RenderViewID);
 				primitiveData.IndexCount = data.IndexCount;
 
 				SMeshDrawData meshDrawData;
@@ -86,10 +85,10 @@ namespace Havtorn
 
 					passData.SetIsRootPass();
 
-					passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer"));
-					passData.ObjectBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SMatrix>("Object Data Buffer"));
+					passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer", renderView->RenderViewID));
+					passData.ObjectBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SMatrix>("Object Data Buffer", renderView->RenderViewID));
 					
-					passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(std::string(std::string("MRT:") + std::to_string(assetID)).c_str(), &renderView->RenderTarget));
+					passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
 
 					return passData;
 				},
@@ -154,9 +153,8 @@ namespace Havtorn
 			for (const SDrawCallData& data : meshAsset->DrawCallData)
 			{
 				SPrimitiveData primitiveData;
-				// TODO.NW: Need unique names for all these resources, including materials
-				primitiveData.VertexBufferHandle = renderView->RenderResourceRegistry->DeclareVertexBuffer<SSkeletalMeshVertex>(std::string(std::string("VB") + std::to_string(data.VertexBufferIndex)).c_str(), &RenderManager->GetRenderStateManager().VertexBuffers[data.VertexBufferIndex]);
-				primitiveData.IndexBufferHandle = renderView->RenderResourceRegistry->DeclareIndexBuffer(std::string(std::string("IB") + std::to_string(data.IndexBufferIndex)).c_str(), &RenderManager->GetRenderStateManager().IndexBuffers[data.IndexBufferIndex]);
+				primitiveData.VertexBufferHandle = renderView->RenderResourceRegistry->DeclareVertexBuffer<SSkeletalMeshVertex>(&RenderManager->GetRenderStateManager().VertexBuffers[data.VertexBufferIndex], renderView->RenderViewID);
+				primitiveData.IndexBufferHandle = renderView->RenderResourceRegistry->DeclareIndexBuffer(&RenderManager->GetRenderStateManager().IndexBuffers[data.IndexBufferIndex], renderView->RenderViewID);
 				primitiveData.IndexCount = data.IndexCount;
 
 				SMeshDrawData meshDrawData;
@@ -187,12 +185,12 @@ namespace Havtorn
 
 					passData.SetIsRootPass();
 
-					passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer"));
-					passData.ObjectBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SMatrix>("Object Data Buffer"));
-					passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", InstancedDrawInstanceLimit));
-					passData.BoneBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SBoneBufferData>("Bone Buffer"));
+					passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer", renderView->RenderViewID));
+					passData.ObjectBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SMatrix>("Object Data Buffer", renderView->RenderViewID));
+					passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+					passData.BoneBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SBoneBufferData>("Bone Buffer", renderView->RenderViewID));
 
-					passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(std::string(std::string("MRT:") + std::to_string(assetID)).c_str(), &renderView->RenderTarget));
+					passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
 
 					return passData;
 				},
@@ -248,10 +246,11 @@ namespace Havtorn
 		{	
 			CAssetRegistry* assetRegistry = GEngine::GetAssetRegistry();
 			SAssetReference defaultSkyboxRef = SAssetReference("Resources/DefaultSkybox.hva");
-			STextureCubeAsset* skybox = assetRegistry->RequestAssetData<STextureCubeAsset>(defaultSkyboxRef, assetID);
+			STextureCubeAsset* skybox = assetRegistry->RequestAssetData<STextureCubeAsset>(defaultSkyboxRef, CAssetRegistry::EditorManagerRequestID);
 			if (skybox == nullptr || skybox->RenderTexture.GetShaderResourceView() == nullptr)
 			{
 				HV_LOG_ERROR("No Default Skylight found for rendering material asset thumbnails");
+				assetRegistry->UnrequestAsset(defaultSkyboxRef, CAssetRegistry::EditorManagerRequestID);
 				return;
 			}
 
@@ -262,9 +261,7 @@ namespace Havtorn
 
 			renderView->ViewMatrix = camView;
 			renderView->ProjectionMatrix = camProjection;
-			renderView->SkyboxCubemapTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture("Skybox Texture", &skybox->RenderTexture);
-
-			assetRegistry->UnrequestAsset(defaultSkyboxRef, assetID);
+			renderView->SkyboxCubemapTextureHandle = renderView->RenderResourceRegistry->DeclareRenderTexture(&skybox->RenderTexture, renderView->RenderViewID);
 
 			SGraphicsMaterialAsset* asset = assetRegistry->RequestAssetData<SGraphicsMaterialAsset>(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
 			CRenderSystem* renderSystem = GEngine::GetWorld()->GetSystem<CRenderSystem>();
@@ -276,7 +273,7 @@ namespace Havtorn
 				data.IndexBufferIndex = STATIC_U8(EIndexBufferPrimitives::Icosphere);
 				data.MaterialIndex = 0;
 
-				const SMatrix objectMatrix = SMatrix::Identity;
+				const SMatrix objectMatrix = SMatrix::CreateRotationFromEuler(SVector(-25.0f, 30.0f, 0.0f)).FastInverse();
 
 				if (SStaticMeshDrawData* drawData = renderSystem->ProcessStaticGeometry(renderView, { data }, { asset },
 					SSceneLightCollection{}, false, SSphere(), SFrustum(SMatrix::Identity, SMatrix::Identity), objectMatrix, STATIC_U32(EVertexBufferPrimitives::Icosphere), STATIC_U32(EVertexBufferPrimitives::Icosphere), CAssetRegistry::EditorManagerRequestID))
@@ -288,7 +285,7 @@ namespace Havtorn
 
 			{
 				const SVector4 directionalLightDirection = { 1.0f, 0.0f, 1.0f, 0.0f };
-				const SVector4 directionalLightColor = SVector4(1.0f);
+				const SVector4 directionalLightColor = { SColor::White.AsVector(), 0.25f };
 
 				SShadowmapViewData shadowmapView;
 				shadowmapView.ShadowProjectionMatrix = SMatrix::OrthographicLH(8.0f, 8.0f, -8.0f, 8.0f);
@@ -301,8 +298,7 @@ namespace Havtorn
 					{
 						// Filled by mesh processing
 						.ShadowCasterData = {},
-						// Negate the direction going into the shaders
-						.LightBufferData = { .ToDirectionalLight = -directionalLightDirection, .DirectionalLightColor = directionalLightColor },
+						.LightBufferData = { .ToDirectionalLight = directionalLightDirection, .DirectionalLightColor = directionalLightColor },
 						.ShadowmapBufferData = bufferData[0],
 						.VolumetricBufferData = {},
 						.CubemapTextureHandle = renderView->SkyboxCubemapTextureHandle,
@@ -312,6 +308,7 @@ namespace Havtorn
 			}
 
 			RenderManager->AddDefaultPasses(renderView, false);
+			assetRegistry->UnrequestAsset(defaultSkyboxRef, CAssetRegistry::EditorManagerRequestID);
 			assetRegistry->UnrequestAsset(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
 		}
 			break;
@@ -344,41 +341,71 @@ namespace Havtorn
 			break;
 		case EAssetType::Texture:
 		{
-			/*STextureAsset* textureAsset = GEngine::GetAssetRegistry()->RequestAssetData<STextureAsset>(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
+			STextureAsset* textureAsset = GEngine::GetAssetRegistry()->RequestAssetData<STextureAsset>(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
 
-			SRenderCommand command;
-			command.Type = ERenderCommandType::TextureDraw;
-			command.RenderTextures.push_back(textureAsset->RenderTexture);
-			
+			struct STextureThumbnailPassData : public SRenderPassParams
+			{
+				SRenderResourceHandle AssetTextureHandle;
+				SRenderResourceHandle RenderTargetHandle;
+			};
+			renderView->RenderGraph.AddPass<STextureThumbnailPassData>("TextureThumbnail",
+				[&](CRenderResourceRegistry& registry)
+				{
+					STextureThumbnailPassData passData;
+
+					passData.SetIsRootPass();
+
+					passData.AssetTextureHandle = passData.AddInput(registry.DeclareRenderTexture(&textureAsset->RenderTexture, renderView->RenderViewID));
+					passData.RenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
+
+					return passData;
+				},
+				[=](const STextureThumbnailPassData& data, CRenderResourceRegistry& registry, CRenderManager* renderManager, SRenderView& /*renderView*/)
+				{
+					STextureThumbnailRenderData rendererData;
+					rendererData.RenderTarget = registry.GetResource(data.RenderTargetHandle);
+					rendererData.TextureResource = registry.GetResource(data.AssetTextureHandle);
+					renderManager->ThumbnailRenderer.RenderTextureThumbnail(rendererData);
+				}
+			);
+
 			GEngine::GetAssetRegistry()->UnrequestAsset(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
-
-			RenderManager->PushRenderCommand(command, assetID);*/
 		}
 			break;
 		case EAssetType::TextureCube:
 		{
-			/*STextureCubeAsset* textureAsset = GEngine::GetAssetRegistry()->RequestAssetData<STextureCubeAsset>(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
+			STextureCubeAsset* textureAsset = GEngine::GetAssetRegistry()->RequestAssetData<STextureCubeAsset>(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
 
+			struct STextureCubeThumbnailPassData : public SRenderPassParams
 			{
-				SVector location = SVector(0.0f, 0.0f, 1.0f);
-				SMatrix camView = SMatrix::LookAtLH(location, SVector(), SVector::Up).FastInverse();
-				SMatrix camProjection = SMatrix::PerspectiveFovLH(UMath::DegToRad(70.0f), 1.0f, 0.01f, 10.0f);
+				SRenderResourceHandle AssetTextureHandle;
+				SRenderResourceHandle RenderTargetHandle;
+			};
+			renderView->RenderGraph.AddPass<STextureCubeThumbnailPassData>("TextureCubeThumbnail",
+				[&](CRenderResourceRegistry& registry)
+				{
+					STextureCubeThumbnailPassData passData;
 
-				SRenderCommand command = SRenderCommand(ERenderCommandType::CameraDataStorage);
-				command.Matrices.emplace_back(camView);
-				command.Matrices.emplace_back(camProjection);
-				RenderManager->PushRenderCommand(command, assetID);
-			}
+					passData.SetIsRootPass();
 
-			{
-				SRenderCommand command;
-				command.Type = ERenderCommandType::TextureCubeDraw;
-				command.RenderTextures.push_back(textureAsset->RenderTexture);
+					passData.AssetTextureHandle = passData.AddInput(registry.DeclareRenderTexture(&textureAsset->RenderTexture, renderView->RenderViewID));
+					passData.RenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
 
-				GEngine::GetAssetRegistry()->UnrequestAsset(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
+					return passData;
+				},
+				[=](const STextureCubeThumbnailPassData& data, CRenderResourceRegistry& registry, CRenderManager* renderManager, SRenderView& /*renderView*/)
+				{
+					SMainTargetRenderData targetData;
+					targetData.MainRenderTarget = registry.GetResource(data.RenderTargetHandle);
+					renderManager->ThumbnailRenderer.SetupRender(targetData);
 
-				RenderManager->PushRenderCommand(command, assetID);
-			}*/
+					SCubemapThumbnailRenderData rendererData;
+					rendererData.CubemapTexture = registry.GetResource(data.AssetTextureHandle);
+					renderManager->ThumbnailRenderer.RenderCubemapTextureThumbnail(rendererData);
+				}
+			);
+
+			GEngine::GetAssetRegistry()->UnrequestAsset(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
 		}
 			break;
 		default:

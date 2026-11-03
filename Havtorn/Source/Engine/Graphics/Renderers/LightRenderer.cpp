@@ -138,6 +138,8 @@ namespace Havtorn
 
 	void CLightRenderer::SetupShadowPrepassRender(const SMainTargetRenderData& targetData)
 	{
+		// TODO.NW: Don't want to have to do this. General clear feels dumb, but should solve this some way?
+		RenderStateManager->PSClearSlot(22);
 		RenderStateManager->OMSetRenderTargets({ targetData.MainRenderTarget }, targetData.DepthTexture);
 	}
 

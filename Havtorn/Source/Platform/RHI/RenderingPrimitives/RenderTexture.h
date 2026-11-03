@@ -31,8 +31,10 @@ namespace Havtorn
 		PLATFORM_API intptr_t GetResource() const;
 		PLATFORM_API ID3D11ShaderResourceView* GetShaderResource() const;
 		PLATFORM_API ID3D11ShaderResourceView* const* GetShaderResourceView() const;
+		PLATFORM_API std::string_view GetName() const;
 
 	private:
+		std::string Name;
 		ID3D11DeviceContext* Context = nullptr;
 		ID3D11ShaderResourceView* ShaderResource = nullptr;
 	};
@@ -72,7 +74,10 @@ namespace Havtorn
 		PLATFORM_API ID3D11DepthStencilView* const GetDepthStencilView() const;
 		PLATFORM_API const CRenderViewport& GetViewport() const;
 
+		PLATFORM_API std::string_view GetName() const;
+
 	private:
+		std::string Name;
 		ID3D11DeviceContext* Context = nullptr;
 		ID3D11Texture2D* Texture = nullptr;
 

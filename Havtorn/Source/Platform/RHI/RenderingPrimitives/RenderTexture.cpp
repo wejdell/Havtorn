@@ -39,6 +39,11 @@ namespace Havtorn
 		return &ShaderResource;
 	}
 
+	std::string_view CStaticRenderTexture::GetName() const
+	{
+		return Name.data();
+	}
+
 	CRenderTexture::CRenderTexture(const CStaticRenderTexture& staticTexture)
 		: Context(staticTexture.Context)
 		, ShaderResource(staticTexture.ShaderResource)
@@ -217,5 +222,10 @@ namespace Havtorn
 	const CRenderViewport& CRenderTexture::GetViewport() const
 	{
 		return Viewport;
+	}
+
+	std::string_view CRenderTexture::GetName() const
+	{
+		return Name.data();
 	}
 }

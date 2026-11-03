@@ -57,11 +57,7 @@ namespace Havtorn
 
 	struct SCubemapThumbnailRenderData
 	{
-		SRenderResource* TransformBuffer = nullptr;
-		SRenderResource* UVRectBuffer = nullptr;
-		SRenderResource* ColorBuffer = nullptr;
 		SRenderResource* CubemapTexture = nullptr;
-		U32 InstanceCount = 0;
 	};
 
 	class CThumbnailRenderer 

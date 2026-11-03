@@ -215,9 +215,11 @@ namespace Havtorn
 		void* WorldPositionPerPixelData = nullptr;
 		U64 WorldPositionPerPixelDataSize = 0;
 
+		U64 RenderViewID = 0;
+
 		// This signature is provided like this because the culling preprocessing leaves us with this most cache-friendly data
 		// This is expected to overwrite any previous instancing data for a particular drawID.
-		SMeshDrawData ConstructMeshDrawData(const SDrawCallData& assetDrawCallData, const char* renderResourceSuffix, std::vector<SGraphicsMaterialAsset*>& materialAssets, const U32 renderViewID);
+		SMeshDrawData ConstructMeshDrawData(const SDrawCallData& assetDrawCallData, std::vector<SGraphicsMaterialAsset*>& materialAssets, const U32 renderViewID);
 		void AddStaticMeshDrawData(const U32 renderViewID, const U32 meshAssetID, const std::vector<U32>& materialAssetIDs, const std::vector<SMatrix>& transforms, const std::vector<SEntity>& entities, const bool deferCommand = false);
 		void AddSkeletalMeshDrawData(const U32 renderViewID, const U32 meshAssetID, const std::vector<U32>& materialAssetIDs, const std::vector<SMatrix>& transforms, const std::vector<SEntity>& entities, const std::vector<SMatrix>& bones, const bool deferCommand = false);
 		void ExtractEditorData();
@@ -238,9 +240,7 @@ namespace Havtorn
 
 		void UpdateResolution(SVector2<U16> newResolution);
 
-		ENGINE_API CRenderTexture CreateRenderTextureFromSource(const std::string& filePath);
-		ENGINE_API CRenderTexture CreateRenderTextureFromAsset(const std::string& filePath, const EAssetType assetType);
-		ENGINE_API CRenderTexture CreateRenderTextureFromData(const SVector2<U16> size, const DXGI_FORMAT format, void* data, const U64 elementSize);
+		ENGINE_API CRenderTexture CreateRenderTextureFromData(const char* textureName, const SVector2<U16> size, const DXGI_FORMAT format, void* data, const U64 elementSize);
 
 		ENGINE_API U64 GetEntityGUIDFromData(const U64 renderViewID, const U64 dataIndex) const;
 		ENGINE_API SVector4 GetWorldPositionFromData(const U64 renderViewID, const U64 dataIndex) const;
@@ -303,6 +303,8 @@ namespace Havtorn
 
 		void CheckRenderViewMode(const U64 renderViewID);
 		void CycleRenderViewMode(const SInputActionPayload payload);
+
+		void UnrequestRenderView(const U64& renderViewID, std::map<U64, SRenderView>* collection, CRenderResourceRegistry* registry);
 
 	private:
 		CRHI* RHI = nullptr;

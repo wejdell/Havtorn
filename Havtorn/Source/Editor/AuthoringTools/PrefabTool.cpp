@@ -453,7 +453,7 @@ namespace Havtorn
 		SRenderView* renderView = renderManager->GetRenderView(PrefabToolRenderID);
 		renderView->ViewMatrix = PreviewCameraViewMatrix;
 		renderView->ProjectionMatrix = PreviewCameraProjectionMatrix;
-		renderView->SkyboxCubemapTextureHandle = renderManager->GetRenderResourceRegistry().DeclareRenderTexture("CubemapTexture", &PreviewSkylight->RenderTexture);
+		renderView->SkyboxCubemapTextureHandle = renderManager->GetRenderResourceRegistry().DeclareRenderTexture(&PreviewSkylight->RenderTexture, renderView->RenderViewID);
 
 		const CRenderSystem* renderSystem = GEngine::GetWorld()->GetSystem<CRenderSystem>();
 		renderSystem->ProcessRenderView(renderView, scene, viewData, true);
@@ -478,7 +478,7 @@ namespace Havtorn
 					.LightBufferData = {.ToDirectionalLight = -directionalLightDirection, .DirectionalLightColor = directionalLightColor },
 					.ShadowmapBufferData = bufferData[0],
 					.VolumetricBufferData = {},
-					.CubemapTextureHandle = renderManager->GetRenderResourceRegistry().DeclareRenderTexture("CubemapTexture", &PreviewSkylight->RenderTexture),
+					.CubemapTextureHandle = renderManager->GetRenderResourceRegistry().DeclareRenderTexture(&PreviewSkylight->RenderTexture, renderView->RenderViewID),
 					.ShadowmapViewportIndex = viewportIndices[0],
 					.RenderVolumetrics = false
 				});

@@ -103,7 +103,7 @@ namespace Havtorn
 		return true;
 	}
 
-	CRenderTexture CRenderTextureFactory::CreateTexture(SVector2<U16> size, DXGI_FORMAT format, bool cpuAccess)
+	CRenderTexture CRenderTextureFactory::CreateTexture(const char* textureName, SVector2<U16> size, DXGI_FORMAT format, bool cpuAccess)
 	{
 		D3D11_TEXTURE2D_DESC textureDesc = { 0 };
 		textureDesc.Width = size.X;
@@ -122,7 +122,7 @@ namespace Havtorn
 		ENGINE_HR_MESSAGE(RHI->GetDevice()->CreateTexture2D(&textureDesc, nullptr, &texture), "Could not create Fullscreen Texture2D");
 
 		CRenderTexture returnTexture;
-		returnTexture = CreateTexture(texture, cpuAccess);
+		returnTexture = CreateTexture(textureName, texture, cpuAccess);
 
 		if (!cpuAccess)
 		{
@@ -135,7 +135,7 @@ namespace Havtorn
 		return returnTexture;
 	}
 
-	CRenderTexture CRenderTextureFactory::CreateTexture(ID3D11Texture2D* texture, bool cpuAccess)
+	CRenderTexture CRenderTextureFactory::CreateTexture(const char* textureName, ID3D11Texture2D* texture, bool cpuAccess)
 	{
 		CRenderViewport viewport = {};
 		if (texture)
@@ -146,6 +146,7 @@ namespace Havtorn
 		}
 
 		CRenderTexture returnTexture;
+		returnTexture.Name = textureName;
 		returnTexture.Context = RHI->GetContext();
 		returnTexture.Texture = texture;
 
@@ -161,34 +162,7 @@ namespace Havtorn
 		return returnTexture;
 	}
 
-	CRenderTexture CRenderTextureFactory::CreateTexture(SVector2<U16> size, DXGI_FORMAT format, const std::string& filePath)
-	{
-		D3D11_TEXTURE2D_DESC textureDesc = { 0 };
-		textureDesc.Width = size.X;
-		textureDesc.Height = size.Y;
-		textureDesc.MipLevels = 1;
-		textureDesc.ArraySize = 1;
-		textureDesc.Format = format;
-		textureDesc.SampleDesc.Count = 1;
-		textureDesc.SampleDesc.Quality = 0;
-		textureDesc.Usage = D3D11_USAGE_DEFAULT;
-		textureDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-		textureDesc.CPUAccessFlags = 0;
-		textureDesc.MiscFlags = 0;
-
-		ID3D11Texture2D* texture;
-		ENGINE_HR_MESSAGE(RHI->GetDevice()->CreateTexture2D(&textureDesc, nullptr, &texture), "Could not create Fullscreen Texture2D");
-
-		CRenderTexture returnTexture;
-		returnTexture = CreateTexture(texture);
-
-		ID3D11ShaderResourceView* shaderResource = UGraphicsUtils::GetShaderResourceView(RHI->GetDevice(), filePath);
-
-		returnTexture.ShaderResource = shaderResource;
-		return returnTexture;
-	}
-
-	CRenderTexture CRenderTextureFactory::CreateDepth(SVector2<U16> size, DXGI_FORMAT format)
+	CRenderTexture CRenderTextureFactory::CreateDepth(const char* textureName, SVector2<U16> size, DXGI_FORMAT format)
 	{
 		DXGI_FORMAT stencilViewFormat = DXGI_FORMAT_UNKNOWN;
 		DXGI_FORMAT shaderResourceViewFormat = DXGI_FORMAT_UNKNOWN;
@@ -242,6 +216,7 @@ namespace Havtorn
 		CRenderViewport viewport = CRenderViewport(RHI, 0.0f, 0.0f, STATIC_F32(size.X), STATIC_F32(size.Y), 0.0f, 1.0f);
 
 		CRenderTexture returnDepth;
+		returnDepth.Name = textureName;
 		returnDepth.IsRenderTexture = false;
 		returnDepth.Context = RHI->GetContext();
 		returnDepth.Texture = depthStencilBuffer;
@@ -251,23 +226,7 @@ namespace Havtorn
 		return returnDepth;
 	}
 
-	CRenderTexture CRenderTextureFactory::CreateSRVFromSource(const std::string& filePath)
-	{
-		CRenderTexture returnTexture;
-		returnTexture.Context = RHI->GetContext();
-		ENGINE_HR_MESSAGE(CreateShaderResourceViewFromSource(RHI->GetDevice(), filePath, &returnTexture.ShaderResource), "SRV could not be created from %s", filePath.c_str());
-		return std::move(returnTexture);
-	}
-
-	CRenderTexture CRenderTextureFactory::CreateSRVFromAsset(const std::string& filePath, const EAssetType assetType)
-	{
-		CRenderTexture returnTexture;
-		returnTexture.Context = RHI->GetContext();
-		ENGINE_HR_MESSAGE(CreateShaderResourceViewFromAsset(RHI->GetDevice(), filePath, assetType, &returnTexture.ShaderResource), "SRV could not be created from %s", filePath.c_str());
-		return std::move(returnTexture);
-	}
-
-	CRenderTexture CRenderTextureFactory::CreateTextureFromData(const SVector2<U16> size, const DXGI_FORMAT format, void* data, const U64 elementSize)
+	CRenderTexture CRenderTextureFactory::CreateTextureFromData(const char* textureName, const SVector2<U16> size, const DXGI_FORMAT format, void* data, const U64 elementSize)
 	{
 		D3D11_TEXTURE2D_DESC textureDesc = { 0 };
 		textureDesc.Width = size.X;
@@ -298,7 +257,7 @@ namespace Havtorn
 		ID3D11ShaderResourceView* shaderResource;
 		ENGINE_HR_MESSAGE(RHI->GetDevice()->CreateShaderResourceView(textureBuffer, &srvDesc, &shaderResource), "Noise Shader Resource View could not be created.");
 
-		CRenderTexture returnTexture = CreateTexture(textureBuffer);
+		CRenderTexture returnTexture = CreateTexture(textureName, textureBuffer);
 		returnTexture.ShaderResource = shaderResource;
 		return returnTexture;
 	}
@@ -306,43 +265,9 @@ namespace Havtorn
 	CStaticRenderTexture CRenderTextureFactory::CreateStaticTexture(const std::string& filePath, const EAssetType assetType)
 	{
 		CStaticRenderTexture returnTexture;
+		returnTexture.Name = UGeneralUtils::ExtractFileBaseNameFromPath(filePath);
 		returnTexture.Context = RHI->GetContext();
 		ENGINE_HR_MESSAGE(CreateShaderResourceViewFromAsset(RHI->GetDevice(), filePath, assetType, &returnTexture.ShaderResource), "SRV could not be created from %s", filePath.c_str());
 		return std::move(returnTexture);
-	}
-
-	CGBuffer CRenderTextureFactory::CreateGBuffer(SVector2<U16> size)
-	{
-		std::array<DXGI_FORMAT, static_cast<size_t>(CGBuffer::EGBufferTextures::Count)> textureFormats =
-		{
-			DXGI_FORMAT_R8G8B8A8_UNORM,
-			DXGI_FORMAT_R16G16B16A16_SNORM,
-			DXGI_FORMAT_R16G16B16A16_SNORM,
-			DXGI_FORMAT_R8G8B8A8_UNORM,
-			DXGI_FORMAT_R32G32B32A32_FLOAT,
-			DXGI_FORMAT_R32G32_UINT,
-		};
-
-		//Creating textures, rendertargets, shaderresources and a viewport
-		std::array<ID3D11Texture2D*, static_cast<size_t>(CGBuffer::EGBufferTextures::Count)> textures = {};
-		std::array<ID3D11RenderTargetView*, static_cast<size_t>(CGBuffer::EGBufferTextures::Count)> renderTargets = {};
-		std::array<ID3D11ShaderResourceView*, static_cast<size_t>(CGBuffer::EGBufferTextures::Count)> shaderResources = {};
-
-		for (UINT i = 0; i < static_cast<size_t>(CGBuffer::EGBufferTextures::Count); ++i)
-		{
-			CRenderTexture texture = CreateTexture(size, textureFormats[i]);
-			textures[i] = texture.Texture;
-			renderTargets[i] = texture.RenderTarget;
-			shaderResources[i] = texture.ShaderResource;
-		}
-		CRenderViewport viewport = CRenderViewport(RHI, 0.0f, 0.0f, STATIC_F32(size.X), STATIC_F32(size.Y), 0.0f, 1.0f);
-
-		CGBuffer returnGBuffer;
-		returnGBuffer.Context = RHI->GetContext();
-		returnGBuffer.Textures = std::move(textures);
-		returnGBuffer.RenderTargets = std::move(renderTargets);
-		returnGBuffer.ShaderResources = std::move(shaderResources);
-		returnGBuffer.Viewport = viewport;
-		return returnGBuffer;
 	}
 }

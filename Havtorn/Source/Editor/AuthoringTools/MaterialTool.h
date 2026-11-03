@@ -43,7 +43,7 @@ namespace Havtorn
 
 		SAssetReference PreviewSkylightAssetRef = SAssetReference("Resources/DefaultSkybox.hva");
 		STextureCubeAsset* PreviewSkylight = nullptr;
-		SColor PreviewLightColor = { 212.0f / 255.0f, 175.0f / 255.0f, 55.0f / 255.0f, 1.0f };
+		SColor PreviewLightColor = SColor::White;
 		F32 PreviewLightIntensity = 0.25f;
 
 		U64 MaterialToolRenderID = 80090;

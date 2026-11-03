@@ -162,44 +162,44 @@ namespace Havtorn
 
     void CRenderStateManager::InitVertexBuffers()
     {
-        AddVertexBuffer(GeometryPrimitives::DecalProjector);
-        AddVertexBuffer(GeometryPrimitives::PointLightCube);
-        AddVertexBuffer(GeometryPrimitives::Icosphere.Vertices);
-        AddVertexBuffer(GeometryPrimitives::Line.Vertices);
-        AddVertexBuffer(GeometryPrimitives::Pyramid.Vertices);
-        AddVertexBuffer(GeometryPrimitives::BoundingBox.Vertices);
-        AddVertexBuffer(GeometryPrimitives::Camera.Vertices);
-        AddVertexBuffer(GeometryPrimitives::Circle8.Vertices);
-        AddVertexBuffer(GeometryPrimitives::Circle16.Vertices);
-        AddVertexBuffer(GeometryPrimitives::Circle32.Vertices);
-        AddVertexBuffer(GeometryPrimitives::HalfCircle16.Vertices);
-        AddVertexBuffer(GeometryPrimitives::Grid.Vertices);
-        AddVertexBuffer(GeometryPrimitives::Axis.Vertices);
-        AddVertexBuffer(GeometryPrimitives::Octahedron.Vertices);
-        AddVertexBuffer(GeometryPrimitives::Square.Vertices);
-        AddVertexBuffer(GeometryPrimitives::UVSphere.Vertices);
-        AddVertexBuffer(GeometryPrimitives::SkyboxCube);
+        AddVertexBuffer("DecalProjector", GeometryPrimitives::DecalProjector);
+        AddVertexBuffer("PointLightCube", GeometryPrimitives::PointLightCube);
+        AddVertexBuffer("Icosphere", GeometryPrimitives::Icosphere.Vertices);
+        AddVertexBuffer("Line", GeometryPrimitives::Line.Vertices);
+        AddVertexBuffer("Pyramid", GeometryPrimitives::Pyramid.Vertices);
+        AddVertexBuffer("BoundingBox", GeometryPrimitives::BoundingBox.Vertices);
+        AddVertexBuffer("Camera", GeometryPrimitives::Camera.Vertices);
+        AddVertexBuffer("Circle8", GeometryPrimitives::Circle8.Vertices);
+        AddVertexBuffer("Circle16", GeometryPrimitives::Circle16.Vertices);
+        AddVertexBuffer("Circle32", GeometryPrimitives::Circle32.Vertices);
+        AddVertexBuffer("HalfCircle16", GeometryPrimitives::HalfCircle16.Vertices);
+        AddVertexBuffer("Grid", GeometryPrimitives::Grid.Vertices);
+        AddVertexBuffer("Axis", GeometryPrimitives::Axis.Vertices);
+        AddVertexBuffer("Octahedron", GeometryPrimitives::Octahedron.Vertices);
+        AddVertexBuffer("Square", GeometryPrimitives::Square.Vertices);
+        AddVertexBuffer("UVSphere", GeometryPrimitives::UVSphere.Vertices);
+        AddVertexBuffer("SkyboxCube", GeometryPrimitives::SkyboxCube);
     }
 
     void CRenderStateManager::InitIndexBuffers()
     {
-        AddIndexBuffer(GeometryPrimitives::DecalProjectorIndices);
-        AddIndexBuffer(GeometryPrimitives::PointLightCubeIndices);
-        AddIndexBuffer(GeometryPrimitives::Icosphere.Indices);
-        AddIndexBuffer(GeometryPrimitives::Line.Indices);
-        AddIndexBuffer(GeometryPrimitives::Pyramid.Indices);
-        AddIndexBuffer(GeometryPrimitives::BoundingBox.Indices);
-        AddIndexBuffer(GeometryPrimitives::Camera.Indices);
-        AddIndexBuffer(GeometryPrimitives::Circle8.Indices);
-        AddIndexBuffer(GeometryPrimitives::Circle16.Indices);
-        AddIndexBuffer(GeometryPrimitives::Circle32.Indices);
-        AddIndexBuffer(GeometryPrimitives::HalfCircle16.Indices);
-        AddIndexBuffer(GeometryPrimitives::Grid.Indices);
-        AddIndexBuffer(GeometryPrimitives::Axis.Indices);
-        AddIndexBuffer(GeometryPrimitives::Octahedron.Indices);
-        AddIndexBuffer(GeometryPrimitives::Square.Indices);
-        AddIndexBuffer(GeometryPrimitives::UVSphere.Indices);
-        AddIndexBuffer(GeometryPrimitives::SkyboxCubeIndices);
+        AddIndexBuffer("DecalProjector", GeometryPrimitives::DecalProjectorIndices);
+        AddIndexBuffer("PointLightCube", GeometryPrimitives::PointLightCubeIndices);
+        AddIndexBuffer("Icosphere", GeometryPrimitives::Icosphere.Indices);
+        AddIndexBuffer("Line", GeometryPrimitives::Line.Indices);
+        AddIndexBuffer("Pyramid", GeometryPrimitives::Pyramid.Indices);
+        AddIndexBuffer("BoundingBox", GeometryPrimitives::BoundingBox.Indices);
+        AddIndexBuffer("Camera", GeometryPrimitives::Camera.Indices);
+        AddIndexBuffer("Circle8", GeometryPrimitives::Circle8.Indices);
+        AddIndexBuffer("Circle16", GeometryPrimitives::Circle16.Indices);
+        AddIndexBuffer("Circle32", GeometryPrimitives::Circle32.Indices);
+        AddIndexBuffer("HalfCircle16", GeometryPrimitives::HalfCircle16.Indices);
+        AddIndexBuffer("Grid", GeometryPrimitives::Grid.Indices);
+        AddIndexBuffer("Axis", GeometryPrimitives::Axis.Indices);
+        AddIndexBuffer("Octahedron", GeometryPrimitives::Octahedron.Indices);
+        AddIndexBuffer("Square", GeometryPrimitives::Square.Indices);
+        AddIndexBuffer("UVSphere", GeometryPrimitives::UVSphere.Indices);
+        AddIndexBuffer("SkyboxCube", GeometryPrimitives::SkyboxCubeIndices);
     }
 
     void CRenderStateManager::InitMeshVertexStrides()
@@ -214,10 +214,11 @@ namespace Havtorn
         AddMeshVertexOffset(0);
     }
 
-    U16 CRenderStateManager::AddIndexBuffer(const std::vector<U32>& indices)
+    U16 CRenderStateManager::AddIndexBuffer(const char* assetIDName, const std::vector<U32>& indices)
     {
+        std::string bufferName = std::string("IB_") + assetIDName;
         IndexBuffers.emplace_back(CDataBuffer());
-        IndexBuffers.back().CreateBuffer("Index Buffer", RHI, sizeof(U32), STATIC_U32(indices.size()), indices.data(), EDataBufferType::Index, EDataBufferUsage::Immutable, EResourceCPUAccess::None);
+        IndexBuffers.back().CreateBuffer(bufferName.c_str(), RHI, sizeof(U32), STATIC_U32(indices.size()), indices.data(), EDataBufferType::Index, EDataBufferUsage::Immutable, EResourceCPUAccess::None);
 
         return STATIC_U16(IndexBuffers.size() - 1);
     }

@@ -81,11 +81,11 @@ namespace Havtorn
 				renderView->RenderGraph.AddDependency<STonemappingPassData, SEditorWidgetPassData>();
 				renderView->RenderGraph.AddDependency<SEditorWidgetPassData, SAntialiasingPassData>();
 
-				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer"));
-				passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", InstancedDrawInstanceLimit));
-				passData.UVRectBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced UV Rect Buffer", InstancedDrawInstanceLimit));
-				passData.ColorBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced Color Buffer", InstancedDrawInstanceLimit));
-				passData.EntityBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SEntity>("Instanced Entity Buffer", InstancedDrawInstanceLimit));
+				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer", renderView->RenderViewID));
+				passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+				passData.UVRectBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced UV Rect Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+				passData.ColorBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced Color Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+				passData.EntityBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SEntity>("Instanced Entity Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
 
 				passData.RenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Tonemapped Texture", ERenderResourceFormat::R16G16B16A16_Float, renderView));
 				passData.GBufferWorldPositionTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("GBuffer World Position", ERenderResourceFormat::R32G32B32A32_Float, renderView));
@@ -204,9 +204,7 @@ namespace Havtorn
 				const U32 drawID = assetReference.UID;
 				if (!renderView->DrawData.WidgetSpriteDrawData.contains(drawID))
 				{
-					// TODO.NW: Need unique names for all external assets that are declared, maybe if they are external they
-					// can just use the asset ref ID as resource ID?
-					SRenderResourceHandle spriteTextureHandle = RenderManager->GetRenderResourceRegistry().DeclareRenderTexture(asset->Name.c_str(), &asset->RenderTexture);
+					SRenderResourceHandle spriteTextureHandle = RenderManager->GetRenderResourceRegistry().DeclareRenderTexture(&asset->RenderTexture, renderView->RenderViewID);
 					renderView->DrawData.WidgetSpriteDrawData.emplace(drawID, SSpriteDrawData{ .SpriteTextureHandle = spriteTextureHandle });
 				}
 

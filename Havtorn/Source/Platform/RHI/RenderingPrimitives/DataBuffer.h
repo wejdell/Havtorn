@@ -77,6 +77,7 @@ namespace Havtorn
 
 		U32 GetStride() const;
 		U32 GetOffset() const;
+		PLATFORM_API std::string_view GetName() const;
 
 	private:
 		PLATFORM_API CDataBuffer(const std::string& name, ID3D11DeviceContext* context, ID3D11Buffer* buffer);

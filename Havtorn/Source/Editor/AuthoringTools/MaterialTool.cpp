@@ -290,7 +290,7 @@ namespace Havtorn
 		Manager->GetRenderManager()->RequestRenderView(MaterialToolRenderID);
 
 		CurrentZoom = StartingZoom;
-		RotationInput = SVector();
+		RotationInput = SVector(-25.0f, 30.0f, 0.0f);
 		SetEnabled(true);
 	}
 
@@ -360,7 +360,7 @@ namespace Havtorn
 		SRenderView* renderView = renderManager->GetRenderView(MaterialToolRenderID);
 		renderView->ViewMatrix = camView;
 		renderView->ProjectionMatrix = camProjection;
-		renderView->SkyboxCubemapTextureHandle = renderManager->GetRenderResourceRegistry().DeclareRenderTexture("CubemapTexture", &PreviewSkylight->RenderTexture);
+		renderView->SkyboxCubemapTextureHandle = renderManager->GetRenderResourceRegistry().DeclareRenderTexture(&PreviewSkylight->RenderTexture, renderView->RenderViewID);
 
 		CRenderSystem* renderSystem = GEngine::GetWorld()->GetSystem<CRenderSystem>();
 
@@ -400,11 +400,10 @@ namespace Havtorn
 				{
 					// Filled by mesh processing
 					.ShadowCasterData = {},
-					// Negate the direction going into the shaders
-					.LightBufferData = {.ToDirectionalLight = -directionalLightDirection, .DirectionalLightColor = directionalLightColor },
+					.LightBufferData = { .ToDirectionalLight = directionalLightDirection, .DirectionalLightColor = directionalLightColor },
 					.ShadowmapBufferData = bufferData[0],
 					.VolumetricBufferData = {},
-					.CubemapTextureHandle = renderManager->GetRenderResourceRegistry().DeclareRenderTexture("CubemapTexture", &PreviewSkylight->RenderTexture),
+					.CubemapTextureHandle = renderManager->GetRenderResourceRegistry().DeclareRenderTexture(&PreviewSkylight->RenderTexture, renderView->RenderViewID),
 					.ShadowmapViewportIndex = viewportIndices[0],
 					.RenderVolumetrics = false
 				});

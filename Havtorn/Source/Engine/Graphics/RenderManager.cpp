@@ -65,7 +65,7 @@ namespace Havtorn
 		ENGINE_ERROR_BOOL_MESSAGE(ThumbnailRenderer.Init(rhi, this), "Failed to Init Thumbnail Renderer.");
 		
 		CurrentWindowResolution = platformManager->GetResolution();
-		Backbuffer = RenderTextureFactory.CreateTexture(rhi->GetBackbufferTexture());
+		Backbuffer = RenderTextureFactory.CreateTexture("BackBuffer", rhi->GetBackbufferTexture());
 		InitShadowmapAtlas(ShadowAtlasResolution);
 
 		GEngine::GetInput()->GetActionDelegate(EInputActionEvent::CycleRenderViewModeForward).AddMember(this, &CRenderManager::CycleRenderViewMode);
@@ -164,7 +164,8 @@ namespace Havtorn
 		RenderStateManager.ClearState();
 		Backbuffer.Release();
 		RHI->GetSwapChain()->ResizeBuffers(0, newResolution.X, newResolution.Y, DXGI_FORMAT_R8G8B8A8_UNORM, 0);
-		Backbuffer = RenderTextureFactory.CreateTexture(RHI->GetBackbufferTexture());
+		Backbuffer = RenderTextureFactory.CreateTexture("BackBuffer", RHI->GetBackbufferTexture());
+		const std::string textureNameBase = std::string("_") + std::to_string(CurrentWindowResolution.X) + "x" + std::to_string(CurrentWindowResolution.Y);
 
 		for (auto& [id, renderView] : (*GameThreadRenderViews))
 		{
@@ -172,9 +173,9 @@ namespace Havtorn
 			renderView.ViewSize = CurrentWindowResolution;
 			renderView.RenderGraph = CRenderGraph();
 			renderView.RenderGraph.ResourceRegistry = GameThreadResourceRegistry;
-			renderView.RenderTarget = RenderTextureFactory.CreateTexture(renderView.ViewSize, DXGI_FORMAT_R16G16B16A16_FLOAT);
-			renderView.EditorDataTexture = RenderTextureFactory.CreateTexture(renderView.ViewSize, DXGI_FORMAT_R32G32_UINT, true);
-			renderView.WorldPositionTexture = RenderTextureFactory.CreateTexture(renderView.ViewSize, DXGI_FORMAT_R32G32B32A32_FLOAT, true);
+			renderView.RenderTarget = RenderTextureFactory.CreateTexture(std::string(std::string("RT_") + std::string("MRT") + textureNameBase + std::string("_") + std::to_string(renderView.RenderViewID)).c_str(), renderView.ViewSize, DXGI_FORMAT_R16G16B16A16_FLOAT);
+			renderView.EditorDataTexture = RenderTextureFactory.CreateTexture(std::string(std::string("RT_") + std::string("EditorData") + textureNameBase + std::string("_") + std::to_string(renderView.RenderViewID)).c_str(), renderView.ViewSize, DXGI_FORMAT_R32G32_UINT, true);
+			renderView.WorldPositionTexture = RenderTextureFactory.CreateTexture(std::string(std::string("RT_") + std::string("WorldPosData") + textureNameBase + std::string("_") + std::to_string(renderView.RenderViewID)).c_str(), renderView.ViewSize, DXGI_FORMAT_R32G32B32A32_FLOAT, true);
 		}
 
 		for (auto& [id, renderView] : (*RenderThreadRenderViews))
@@ -182,29 +183,19 @@ namespace Havtorn
 			renderView.ReleaseViewResources();
 			renderView.ViewSize = CurrentWindowResolution;
 			renderView.RenderGraph = CRenderGraph();
-			renderView.RenderGraph.ResourceRegistry = GameThreadResourceRegistry;
-			renderView.RenderTarget = RenderTextureFactory.CreateTexture(renderView.ViewSize, DXGI_FORMAT_R16G16B16A16_FLOAT);
-			renderView.EditorDataTexture = RenderTextureFactory.CreateTexture(renderView.ViewSize, DXGI_FORMAT_R32G32_UINT, true);
-			renderView.WorldPositionTexture = RenderTextureFactory.CreateTexture(renderView.ViewSize, DXGI_FORMAT_R32G32B32A32_FLOAT, true);
+			renderView.RenderGraph.ResourceRegistry = RenderThreadResourceRegistry;
+			renderView.RenderTarget = RenderTextureFactory.CreateTexture(std::string(std::string("RT_") + std::string("MRT") + textureNameBase + std::string("_") + std::to_string(renderView.RenderViewID)).c_str(), renderView.ViewSize, DXGI_FORMAT_R16G16B16A16_FLOAT);
+			renderView.EditorDataTexture = RenderTextureFactory.CreateTexture(std::string(std::string("RT_") + std::string("EditorData") + textureNameBase + std::string("_") + std::to_string(renderView.RenderViewID)).c_str(), renderView.ViewSize, DXGI_FORMAT_R32G32_UINT, true);
+			renderView.WorldPositionTexture = RenderTextureFactory.CreateTexture(std::string(std::string("RT_") + std::string("WorldPosData") + textureNameBase + std::string("_") + std::to_string(renderView.RenderViewID)).c_str(), renderView.ViewSize, DXGI_FORMAT_R32G32B32A32_FLOAT, true);
 		}
 
 		GameThreadResourceRegistry->Deallocate(ERenderResourceDeallocationStrategy::ForceClearTexturesOnly);
 		RenderThreadResourceRegistry->Deallocate(ERenderResourceDeallocationStrategy::ForceClearTexturesOnly);
 	}
 
-	CRenderTexture CRenderManager::CreateRenderTextureFromSource(const std::string& filePath)
+	CRenderTexture CRenderManager::CreateRenderTextureFromData(const char* textureName, const SVector2<U16> size, const DXGI_FORMAT format, void* data, const U64 elementSize)
 	{
-		return std::move(RenderTextureFactory.CreateSRVFromSource(filePath));
-	}
-
-	CRenderTexture CRenderManager::CreateRenderTextureFromAsset(const std::string& filePath, const EAssetType assetType)
-	{
-		return std::move(RenderTextureFactory.CreateSRVFromAsset(filePath, assetType));
-	}
-
-	CRenderTexture CRenderManager::CreateRenderTextureFromData(const SVector2<U16> size, const DXGI_FORMAT format, void* data, const U64 elementSize)
-	{
-		return std::move(RenderTextureFactory.CreateTextureFromData(size, format, data, elementSize));
+		return std::move(RenderTextureFactory.CreateTextureFromData(textureName, size, format, data, elementSize));
 	}
 
 	U64 CRenderManager::GetEntityGUIDFromData(const U64 renderViewID, const U64 dataIndex) const
@@ -277,12 +268,12 @@ namespace Havtorn
 			{
 				SShadowmapPrePassData passData;
 
-				passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", InstancedDrawInstanceLimit));
-				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("Shadowmap Frame Buffer"));
+				passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("Shadowmap Frame Buffer", renderView->RenderViewID));
 
 				// TODO.NW: Figure out if it's reasonable to bind any other existing render target here, do they even need to be the same dimensions?
-				passData.EmptyRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Empty Render Target", ERenderResourceFormat::R8_UnsignedInt, SVector2<U16>(STATIC_U16(ShadowAtlasResolution.X), STATIC_U16(ShadowAtlasResolution.Y))));
-				passData.ShadowmapRenderTargetHandle = passData.AddOutput(registry.DeclareRenderDepth("Shadow Atlas Depth", ERenderResourceFormat::R32_Typeless, SVector2<U16>(STATIC_U16(ShadowAtlasResolution.X), STATIC_U16(ShadowAtlasResolution.Y))));
+				passData.EmptyRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Empty Render Target", ERenderResourceFormat::R8_UnsignedInt, SVector2<U16>(STATIC_U16(ShadowAtlasResolution.X), STATIC_U16(ShadowAtlasResolution.Y)), renderView->RenderViewID));
+				passData.ShadowmapRenderTargetHandle = passData.AddOutput(registry.DeclareRenderDepth("Shadow Atlas Depth", ERenderResourceFormat::R32_Typeless, SVector2<U16>(STATIC_U16(ShadowAtlasResolution.X), STATIC_U16(ShadowAtlasResolution.Y)), renderView->RenderViewID));
 
 				return passData;
 			},
@@ -399,13 +390,13 @@ namespace Havtorn
 
 				renderView->RenderGraph.AddDependency<SShadowmapPrePassData, SGBufferBasePassData>();
 
-				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer"));
-				passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", InstancedDrawInstanceLimit));
-				passData.UVRectBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced UV Rect Buffer", InstancedDrawInstanceLimit));
-				passData.ColorBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced Color Buffer", InstancedDrawInstanceLimit));
-				passData.EntityBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SEntity>("Instanced Entity Buffer", InstancedDrawInstanceLimit));
-				passData.MaterialBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SMaterialBufferData>("Material Buffer"));
-				passData.BoneBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SBoneBufferData>("Bone Buffer"));
+				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer", renderView->RenderViewID));
+				passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+				passData.UVRectBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced UV Rect Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+				passData.ColorBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced Color Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+				passData.EntityBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SEntity>("Instanced Entity Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+				passData.MaterialBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SMaterialBufferData>("Material Buffer", renderView->RenderViewID));
+				passData.BoneBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SBoneBufferData>("Bone Buffer", renderView->RenderViewID));
 
 				// NOTE.NW: It's interesting to note here that whenever we're rendering geometry, it's assumed we'd like to do it to a full resolution target. 
 				// That may not be the case, and we might want to make use of the render view parameter in this case or have some option to decide for each pass 
@@ -585,10 +576,10 @@ namespace Havtorn
 				renderView->RenderGraph.AddDependency<SGBufferBasePassData, SGeometryDecalPassData>();
 				renderView->RenderGraph.AddDependency<SGeometryDepthCopyPassData, SGeometryDecalPassData>();
 
-				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer"));
+				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer", renderView->RenderViewID));
 				passData.DepthCopyTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Depth Copy", ERenderResourceFormat::R32_Float, renderView));
-				passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", InstancedDrawInstanceLimit));
-				passData.MaterialBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SMaterialBufferData>("Material Buffer"));
+				passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+				passData.MaterialBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SMaterialBufferData>("Material Buffer", renderView->RenderViewID));
 
 				passData.GBufferAlbedoTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("GBuffer Albedo", ERenderResourceFormat::R8G8B8A8_UnsignedNormalizedInt, renderView));
 				passData.GBufferWNormalTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("GBuffer World Normal", ERenderResourceFormat::R16G16B16A16_SignedNormalizedInt, renderView));
@@ -680,20 +671,20 @@ namespace Havtorn
 
 				renderView->RenderGraph.AddDependency<SSSAOPassData, SLightPassData>();
 
-				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer"));
+				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer", renderView->RenderViewID));
 				passData.GBufferAlbedoTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer Albedo", ERenderResourceFormat::R8G8B8A8_UnsignedNormalizedInt, renderView)); // slot 1
 				passData.GBufferWNormalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer World Normal", ERenderResourceFormat::R16G16B16A16_SignedNormalizedInt, renderView)); // slot 2
 				passData.GBufferVNormalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer Vertex Normal", ERenderResourceFormat::R16G16B16A16_SignedNormalizedInt, renderView)); // slot 3
 				passData.GBufferMaterialTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer Material", ERenderResourceFormat::R8G8B8A8_UnsignedNormalizedInt, renderView)); // slot 4
 				passData.IntermediateDepthTextureHandle = passData.AddInput(registry.DeclareRenderDepth("Intermediate Depth", ERenderResourceFormat::R24G8_Typeless, renderView)); // slot 21
-				passData.ShadowAtlasDepthTextureHandle = passData.AddInput(registry.DeclareRenderDepth("Shadow Atlas Depth", ERenderResourceFormat::R32_Typeless, SVector2<U16>(STATIC_U16(ShadowAtlasResolution.X), STATIC_U16(ShadowAtlasResolution.Y)))); // slot 22
+				passData.ShadowAtlasDepthTextureHandle = passData.AddInput(registry.DeclareRenderDepth("Shadow Atlas Depth", ERenderResourceFormat::R32_Typeless, SVector2<U16>(STATIC_U16(ShadowAtlasResolution.X), STATIC_U16(ShadowAtlasResolution.Y)), renderView->RenderViewID)); // slot 22
 				passData.SSAOBlurTextureHandle = passData.AddInput(registry.DeclareRenderTexture("SSAO Blur Texture", ERenderResourceFormat::R16G16B16A16_Float, renderView)); // slot 23
 
-				passData.DirectionalLightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Directional Light Buffer"));
-				passData.PointLightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Point Light Buffer"));
-				passData.SpotlightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Spotlight Buffer"));
-				passData.ShadowmapBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SShadowmapBufferData>("Shadowmap Buffer", 6));
-				passData.EmissiveBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SEmissiveBufferData>("Emissive Buffer"));
+				passData.DirectionalLightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Directional Light Buffer", renderView->RenderViewID));
+				passData.PointLightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Point Light Buffer", renderView->RenderViewID));
+				passData.SpotlightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Spotlight Buffer", renderView->RenderViewID));
+				passData.ShadowmapBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SShadowmapBufferData>("Shadowmap Buffer", renderView->RenderViewID, 6));
+				passData.EmissiveBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SEmissiveBufferData>("Emissive Buffer", renderView->RenderViewID));
 
 				//passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Main Render Target", &renderView->RenderTarget));
 				passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Lit Scene", ERenderResourceFormat::R16G16B16A16_Float, renderView));
@@ -808,14 +799,14 @@ namespace Havtorn
 				renderView->RenderGraph.AddDependency<SLightPassData, SVolumetricLightPassData>();
 				renderView->RenderGraph.AddDependency<SShadowmapPrePassData, SVolumetricLightPassData>();
 
-				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer"));
+				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer", renderView->RenderViewID));
 				passData.IntermediateDepthTextureHandle = passData.AddInput(registry.DeclareRenderDepth("Intermediate Depth", ERenderResourceFormat::R24G8_Typeless, renderView)); // slot 21
-				passData.ShadowAtlasDepthTextureHandle = passData.AddInput(registry.DeclareRenderDepth("Shadow Atlas Depth", ERenderResourceFormat::R32_Typeless, SVector2<U16>(STATIC_U16(ShadowAtlasResolution.X), STATIC_U16(ShadowAtlasResolution.Y)))); // slot 22	
-				passData.DirectionalLightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Directional Light Buffer"));
-				passData.PointLightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Point Light Buffer"));
-				passData.SpotlightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Spotlight Buffer"));
-				passData.VolumetricLightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SVolumetricLightBufferData>("Volumetric Light Buffer"));
-				passData.ShadowmapBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SShadowmapBufferData>("Shadowmap Buffer", 6));
+				passData.ShadowAtlasDepthTextureHandle = passData.AddInput(registry.DeclareRenderDepth("Shadow Atlas Depth", ERenderResourceFormat::R32_Typeless, SVector2<U16>(STATIC_U16(ShadowAtlasResolution.X), STATIC_U16(ShadowAtlasResolution.Y)), renderView->RenderViewID)); // slot 22	
+				passData.DirectionalLightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Directional Light Buffer", renderView->RenderViewID));
+				passData.PointLightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Point Light Buffer", renderView->RenderViewID));
+				passData.SpotlightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDirectionalLightBufferData>("Spotlight Buffer", renderView->RenderViewID));
+				passData.VolumetricLightBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SVolumetricLightBufferData>("Volumetric Light Buffer", renderView->RenderViewID));
+				passData.ShadowmapBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SShadowmapBufferData>("Shadowmap Buffer", renderView->RenderViewID, 6));
 
 				passData.AccumulationRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Volumetric Accumulation", ERenderResourceFormat::R16G16B16A16_Float, renderView, ERenderTextureSizeHint::HalfResolution));
 
@@ -924,7 +915,7 @@ namespace Havtorn
 				passData.PrimaryBlurTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Volumetric Accumulation", ERenderResourceFormat::R16G16B16A16_Float, renderView, ERenderTextureSizeHint::HalfResolution));
 				passData.SecondaryBlurTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Volumetric Blur", ERenderResourceFormat::R16G16B16A16_Float, renderView, ERenderTextureSizeHint::HalfResolution));
 
-				passData.RenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Main Render Target", &renderView->RenderTarget));
+				passData.RenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
 
 				return passData;
 			},
@@ -948,9 +939,9 @@ namespace Havtorn
 				renderView->RenderGraph.AddDependency<STonemappingPassData, SUIPassData>();
 				renderView->RenderGraph.AddDependency<SUIPassData, SAntialiasingPassData>();
 
-				passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", InstancedDrawInstanceLimit));
-				passData.UVRectBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced UV Rect Buffer", InstancedDrawInstanceLimit));
-				passData.ColorBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced Color Buffer", InstancedDrawInstanceLimit));
+				passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+				passData.UVRectBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced UV Rect Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+				passData.ColorBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SVector4>("Instanced Color Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
 
 				passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Tonemapped Texture", ERenderResourceFormat::R16G16B16A16_Float, renderView));
 
@@ -996,8 +987,8 @@ namespace Havtorn
 				renderView->RenderGraph.AddDependency<STonemappingPassData, SDebugDrawPassData>();
 				renderView->RenderGraph.AddDependency<SDebugDrawPassData, SAntialiasingPassData>();
 
-				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer"));
-				passData.DebugObjectBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDebugShapeObjectBufferData>("Debug Shape Buffer"));
+				passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer", renderView->RenderViewID));
+				passData.DebugObjectBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SDebugShapeObjectBufferData>("Debug Shape Buffer", renderView->RenderViewID));
 
 				passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Tonemapped Texture", ERenderResourceFormat::R16G16B16A16_Float, renderView));
 				passData.DepthTargetHandle = passData.AddOutput(registry.DeclareRenderDepth("Intermediate Depth", ERenderResourceFormat::R24G8_Typeless, renderView));
@@ -1077,7 +1068,7 @@ namespace Havtorn
 				passData.PrimaryBlurTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Primary Blur Texture", ERenderResourceFormat::R16G16B16A16_Float, renderView, ERenderTextureSizeHint::QuarterResolution));
 				passData.SecondaryBlurTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Secondary Blur Texture", ERenderResourceFormat::R16G16B16A16_Float, renderView, ERenderTextureSizeHint::QuarterResolution));
 
-				passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Main Render Target", &renderView->RenderTarget));
+				passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
 
 				return passData;
 			},
@@ -1120,7 +1111,7 @@ namespace Havtorn
 			{
 				STonemappingPassData passData;
 
-				passData.RenderTargetTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Main Render Target", &renderView->RenderTarget));
+				passData.RenderTargetTextureHandle = passData.AddInput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
 				passData.TonemappingTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Tonemapped Texture", ERenderResourceFormat::R16G16B16A16_Float, renderView));
 
 				return passData;
@@ -1167,7 +1158,7 @@ namespace Havtorn
 				renderView->RenderGraph.AddDependency<SAntialiasingPassData, SGammaCorrectionPassData>();
 
 				passData.AntialiasedTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Antialiased Target", ERenderResourceFormat::R16G16B16A16_Float, renderView));
-				passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Main Render Target", &renderView->RenderTarget));
+				passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
 
 				return passData;
 			},
@@ -1294,7 +1285,6 @@ namespace Havtorn
 				view.RenderTarget = CRenderTexture();
 				RenderViewCallbacks.erase(id);
 				idsToErase.push_back(id);
-				continue;
 			}
 		}
 
@@ -1307,8 +1297,8 @@ namespace Havtorn
 		std::swap(GameThreadResourceRegistry, RenderThreadResourceRegistry);
 		for (const U64& id : idsToErase)
 		{
-			GameThreadRenderViews->erase(id);
-			RenderThreadRenderViews->erase(id);
+			UnrequestRenderView(id);
+			UnrequestRenderView(id, RenderThreadRenderViews, RenderThreadResourceRegistry);
 		}
 
 		for (auto& [id, view] : *RenderThreadRenderViews)
@@ -1349,13 +1339,15 @@ namespace Havtorn
 		// NW: A move constructor was attempted here, but I gave up as it seemed too volatile to move render textures around (from being constructed inline in the emplace
 		// to then be moved into the map).
 		SRenderView& view = GameThreadRenderViews->at(renderViewID);
+		view.RenderViewID = renderViewID;
 		view.ViewSize = CurrentWindowResolution;
+		const std::string textureNameBase = std::string("_") + std::to_string(view.ViewSize.X) + "x" + std::to_string(view.ViewSize.Y);
 		view.RenderGraph.ResourceRegistry = GameThreadResourceRegistry;
-		view.RenderTarget = RenderTextureFactory.CreateTexture(view.ViewSize, DXGI_FORMAT_R16G16B16A16_FLOAT);
-		view.EditorDataTexture = RenderTextureFactory.CreateTexture(view.ViewSize, DXGI_FORMAT_R32G32_UINT, true);
+		view.RenderTarget = RenderTextureFactory.CreateTexture(std::string(std::string("RT_") + std::string("MRT") + textureNameBase + std::string("_") + std::to_string(view.RenderViewID)).c_str(), view.ViewSize, DXGI_FORMAT_R16G16B16A16_FLOAT);
+		view.EditorDataTexture = RenderTextureFactory.CreateTexture(std::string(std::string("RT_") + std::string("EditorData") + textureNameBase + std::string("_") + std::to_string(view.RenderViewID)).c_str(), view.ViewSize, DXGI_FORMAT_R32G32_UINT, true);
 		// TODO.NW: Try 16bit for world position? At the very least we should only need xyz, 
 		// might also be able to reduce to XY in gbuffer and render to data texture by getting z from the depth texture?
-		view.WorldPositionTexture = RenderTextureFactory.CreateTexture(view.ViewSize, DXGI_FORMAT_R32G32B32A32_FLOAT, true);
+		view.WorldPositionTexture = RenderTextureFactory.CreateTexture(std::string(std::string("RT_") + std::string("WorldPosData") + textureNameBase + std::string("_") + std::to_string(view.RenderViewID)).c_str(), view.ViewSize, DXGI_FORMAT_R32G32B32A32_FLOAT, true);
 
 		if (callback.has_value())
 		{
@@ -1366,14 +1358,21 @@ namespace Havtorn
 		}
 	}
 
-	void CRenderManager::UnrequestRenderView(const U64& renderViewID)
+	void CRenderManager::UnrequestRenderView(const U64& renderViewID, std::map<U64, SRenderView>* collection, CRenderResourceRegistry* registry)
 	{
-		if (!GameThreadRenderViews->contains(renderViewID))
+		if (!collection->contains(renderViewID))
 			return;
 
-		GameThreadResourceRegistry->RemoveRenderViewRenderTarget(&GameThreadRenderViews->at(renderViewID));
-		GameThreadRenderViews->erase(renderViewID);
-		RenderViewCallbacks.erase(renderViewID);
+		registry->Deallocate(renderViewID);
+		collection->erase(renderViewID);
+		
+		if (RenderViewCallbacks.contains(renderViewID))
+			RenderViewCallbacks.erase(renderViewID);
+	}
+
+	void CRenderManager::UnrequestRenderView(const U64& renderViewID)
+	{
+		UnrequestRenderView(renderViewID, GameThreadRenderViews, GameThreadResourceRegistry);
 	}
 
 	const SVector2<U16>& CRenderManager::GetCurrentWindowResolution() const
@@ -1578,11 +1577,11 @@ namespace Havtorn
 		WorldPositionTexture.Release();
 	}
 
-	SMeshDrawData SRenderView::ConstructMeshDrawData(const SDrawCallData& assetDrawCallData, const char* renderResourceSuffix, std::vector<SGraphicsMaterialAsset*>& materialAssets, const U32 renderViewID)
+	SMeshDrawData SRenderView::ConstructMeshDrawData(const SDrawCallData& assetDrawCallData, std::vector<SGraphicsMaterialAsset*>& materialAssets, const U32 renderViewID)
 	{
 		SMeshDrawData meshDrawData;
-		meshDrawData.PrimitiveData.VertexBufferHandle = RenderResourceRegistry->DeclareVertexBuffer<SStaticMeshVertex>((std::string("VB ") + renderResourceSuffix).c_str(), &StateManager->VertexBuffers[assetDrawCallData.VertexBufferIndex]);
-		meshDrawData.PrimitiveData.IndexBufferHandle = RenderResourceRegistry->DeclareIndexBuffer((std::string("IB ") + renderResourceSuffix).c_str(), &StateManager->IndexBuffers[assetDrawCallData.IndexBufferIndex]);
+		meshDrawData.PrimitiveData.VertexBufferHandle = RenderResourceRegistry->DeclareVertexBuffer<SStaticMeshVertex>(&StateManager->VertexBuffers[assetDrawCallData.VertexBufferIndex], RenderViewID);
+		meshDrawData.PrimitiveData.IndexBufferHandle = RenderResourceRegistry->DeclareIndexBuffer(&StateManager->IndexBuffers[assetDrawCallData.IndexBufferIndex], RenderViewID);
 		meshDrawData.PrimitiveData.IndexCount = assetDrawCallData.IndexCount;
 
 		SGraphicsMaterialAsset* materialAsset = materialAssets[assetDrawCallData.MaterialIndex];
@@ -1591,7 +1590,7 @@ namespace Havtorn
 		for (auto& [uid, texture] : mappedTextures)
 		{
 			textureUIDToRuntimeIndex.emplace(uid, STATIC_F32(meshDrawData.MaterialTextureHandles.size()));
-			meshDrawData.MaterialTextureHandles.emplace_back(RenderResourceRegistry->DeclareRenderTexture(std::to_string(uid).c_str(), texture));
+			meshDrawData.MaterialTextureHandles.emplace_back(RenderResourceRegistry->DeclareRenderTexture(texture, RenderViewID));
 		}
 
 		meshDrawData.MaterialBufferData = SMaterialBufferData(materialAsset->Material);
@@ -1628,10 +1627,7 @@ namespace Havtorn
 		meshData.DrawData.resize(asset->DrawCallData.size());
 
 		for (U64 index = 0; index < asset->DrawCallData.size(); index++)
-		{
-			const char* renderResourceSuffix = std::to_string(meshAssetID + STATIC_U32(index)).c_str();
-			meshData.DrawData[index] = ConstructMeshDrawData(asset->DrawCallData[index], renderResourceSuffix, materialAssets, renderViewID);
-		}
+			meshData.DrawData[index] = ConstructMeshDrawData(asset->DrawCallData[index], materialAssets, renderViewID);
 	}
 
 	void SRenderView::AddSkeletalMeshDrawData(const U32 renderViewID, const U32 meshAssetID, const std::vector<U32>& materialAssetIDs, const std::vector<SMatrix>& transforms, const std::vector<SEntity>& entities, const std::vector<SMatrix>& bones, const bool deferCommand)
@@ -1656,10 +1652,7 @@ namespace Havtorn
 		meshData.DrawData.resize(asset->DrawCallData.size());
 
 		for (U64 index = 0; index < asset->DrawCallData.size(); index++)
-		{
-			const char* renderResourceSuffix = std::to_string(meshAssetID + STATIC_U32(index)).c_str();
-			meshData.DrawData[index] = ConstructMeshDrawData(asset->DrawCallData[index], renderResourceSuffix, materialAssets, renderViewID);
-		}
+			meshData.DrawData[index] = ConstructMeshDrawData(asset->DrawCallData[index], materialAssets, renderViewID);
 	}
 
 	void SRenderView::ExtractEditorData()

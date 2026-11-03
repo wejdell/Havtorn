@@ -205,7 +205,7 @@ namespace Havtorn
 		}
 
 		U16 width = UMath::Sqrt(KernelSize);
-		NoiseTexture = Manager->CreateRenderTextureFromData(SVector2<U16>(width), DXGI_FORMAT_R32G32B32A32_FLOAT, noise, sizeof(SVector4));
+		NoiseTexture = Manager->CreateRenderTextureFromData("FullscreenNoiseTexture", SVector2<U16>(width), DXGI_FORMAT_R32G32B32A32_FLOAT, noise, sizeof(SVector4));
 #pragma endregion
 
 		// TODO.NW: Move to component, or at least save settings in GameConfig

@@ -63,9 +63,11 @@ namespace Havtorn
 		void InitMeshVertexOffset();
 
 	private:
+		// The asset id name should include a unique identifier as well as submesh number if needed.
 		template<typename T>
-		U16 AddVertexBuffer(const std::vector<T>& vertices);
-		U16 AddIndexBuffer(const std::vector<U32>& indices);
+		U16 AddVertexBuffer(const char* assetIDName, const std::vector<T>& vertices);
+		// The asset id name should include a unique identifier as well as submesh number if needed.
+		U16 AddIndexBuffer(const char* assetIDName, const std::vector<U32>& indices);
 		U16 AddMeshVertexStride(U32 stride);
 		U16 AddMeshVertexOffset(U32 offset);
 
@@ -179,10 +181,11 @@ namespace Havtorn
 	};
 
 	template <typename T>
-	U16 CRenderStateManager::AddVertexBuffer(const std::vector<T>& vertices)
+	U16 CRenderStateManager::AddVertexBuffer(const char* assetIDName, const std::vector<T>& vertices)
 	{
+		std::string bufferName = std::string("VB_") + assetIDName;
 		VertexBuffers.emplace_back(CDataBuffer());
-		VertexBuffers.back().CreateBuffer("Vertex Buffer", RHI, sizeof(T), STATIC_U32(vertices.size()), vertices.data(), EDataBufferType::Vertex, EDataBufferUsage::Immutable, EResourceCPUAccess::None);
+		VertexBuffers.back().CreateBuffer(bufferName.c_str(), RHI, sizeof(T), STATIC_U32(vertices.size()), vertices.data(), EDataBufferType::Vertex, EDataBufferUsage::Immutable, EResourceCPUAccess::None);
 
 		return STATIC_U16(VertexBuffers.size() - 1);
 	}
