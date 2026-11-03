@@ -260,7 +260,7 @@ namespace Havtorn
 				PreviouslyAnimatingThumbnailAsset = animatingThumbnailAsset;
 			}
 
-			Manager->GetResourceManager()->AnimateAssetTexture(animatingThumbnailAsset, animatingThumbnailAsset->DirectoryEntry.path().string(), AnimatedThumbnailTime += GTime::Dt());
+			Manager->GetResourceManager()->AnimateAssetTexture(animatingThumbnailAsset, Manager->GetRenderManager()->GetRenderView(assetID), animatingThumbnailAsset->DirectoryEntry.path().string(), AnimatedThumbnailTime += GTime::Dt());
 			CRenderTexture* animatedThumbnail = Manager->GetRenderManager()->GetRenderTargetTexture(assetID);
 			if (animatedThumbnail != nullptr)
 				animatingThumbnailAsset->TextureRef = *animatedThumbnail;

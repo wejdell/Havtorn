@@ -263,8 +263,8 @@ namespace Havtorn
 	std::vector<SMatrix> CAnimatorGraphSystem::ReadAssetAnimationPose(const std::string& animationFile, const F32 animationTime)
 	{
 		CAssetRegistry* assetRegistry = GEngine::GetAssetRegistry();
-		SSkeletalAnimationAsset* animationAsset = assetRegistry->RequestAssetData<SSkeletalAnimationAsset>(SAssetReference(animationFile), CAssetRegistry::EditorManagerRequestID);
-		SSkeletalMeshAsset* meshAsset = assetRegistry->RequestAssetData<SSkeletalMeshAsset>(SAssetReference(animationAsset->RigPath), CAssetRegistry::EditorManagerRequestID);
+		SSkeletalAnimationAsset* animationAsset = assetRegistry->RequestAssetData<SSkeletalAnimationAsset>(SAssetReference(animationFile), CAssetRegistry::EditorManagerUtilityRequestID);
+		SSkeletalMeshAsset* meshAsset = assetRegistry->RequestAssetData<SSkeletalMeshAsset>(SAssetReference(animationAsset->RigPath), CAssetRegistry::EditorManagerUtilityRequestID);
 
 		// Ticks == Frames
 		F32 ticksPerSecond = STATIC_F32(animationAsset->TickRate);
@@ -299,8 +299,8 @@ namespace Havtorn
 			transforms[boneIndex] = bone.InverseBindPoseTransform * posedNode.GlobalTransform;
 		}
 
-		assetRegistry->UnrequestAsset(SAssetReference(animationAsset->RigPath), CAssetRegistry::EditorManagerRequestID);
-		assetRegistry->UnrequestAsset(SAssetReference(animationFile), CAssetRegistry::EditorManagerRequestID);
+		assetRegistry->UnrequestAsset(SAssetReference(animationAsset->RigPath), CAssetRegistry::EditorManagerUtilityRequestID);
+		assetRegistry->UnrequestAsset(SAssetReference(animationFile), CAssetRegistry::EditorManagerUtilityRequestID);
 
 		return transforms;
 	}

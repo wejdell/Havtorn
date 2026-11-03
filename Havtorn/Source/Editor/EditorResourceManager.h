@@ -14,6 +14,7 @@ namespace Havtorn
 	class CRenderManager;
 	class CEditorManager;
 	struct SEditorAssetRepresentation;
+	struct SRenderView;
 
 	enum class EEditorTexture
 	{
@@ -65,7 +66,7 @@ namespace Havtorn
 		intptr_t GetStaticEditorTextureResource(const EEditorTexture texture) const;
 
 		EDITOR_API void RequestThumbnailRender(SEditorAssetRepresentation* assetRep, const std::string& filePath) const;
-		EDITOR_API void AnimateAssetTexture(SEditorAssetRepresentation* assetRep, const std::string& filePath, const F32 animationTime) const;
+		EDITOR_API void AnimateAssetTexture(SEditorAssetRepresentation* assetRep, SRenderView* renderView, const std::string& filePath, const F32 animationTime) const;
 
 		EDITOR_API std::string CreateAsset(const std::string& destinationPath, const SAssetFileHeader& fileHeader) const;
 		EDITOR_API std::string ConvertToHVA(const std::string& filePath, const std::string& destinationPath, const SSourceAssetData& sourceAssetData) const;

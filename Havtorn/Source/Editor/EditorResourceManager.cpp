@@ -42,15 +42,15 @@ namespace Havtorn
 		case EAssetType::StaticMesh:
 		{
 			SStaticMeshAsset* meshAsset = GEngine::GetAssetRegistry()->RequestAssetData<SStaticMeshAsset>(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
-			F32 aspectRatio = 1.0f;
-			F32 marginPercentage = 1.5f;
-			SVector2<F32> fov = { aspectRatio * 70.0f, 70.0f };
+			const F32 aspectRatio = 1.0f;
+			const F32 marginPercentage = 1.5f;
+			const SVector2<F32> fov = { aspectRatio * 70.0f, 70.0f };
 
 			STransform cameraTransform;
 			cameraTransform.Orbit(SVector4(), SMatrix::CreateRotationFromEuler(30.0f, 30.0f, 0.0f));
 			cameraTransform.Translate(SVector(meshAsset->BoundsCenter.X, meshAsset->BoundsCenter.Y, -UMathUtilities::GetFocusDistanceForBounds(meshAsset->BoundsCenter, SVector::GetAbsMaxKeepValue(meshAsset->BoundsMax, meshAsset->BoundsMin), fov, marginPercentage)));
-			SMatrix camView = cameraTransform.GetMatrix();
-			SMatrix camProjection = SMatrix::PerspectiveFovLH(UMath::DegToRad(fov.Y), aspectRatio, 0.001f, 100.0f);
+			const SMatrix camView = cameraTransform.GetMatrix();
+			const SMatrix camProjection = SMatrix::PerspectiveFovLH(UMath::DegToRad(fov.Y), aspectRatio, 0.001f, 100.0f);
 
 			renderView->ViewMatrix = camView;
 			renderView->ProjectionMatrix = camProjection;
@@ -137,15 +137,15 @@ namespace Havtorn
 		case EAssetType::SkeletalMesh:
 		{
 			SSkeletalMeshAsset* meshAsset = GEngine::GetAssetRegistry()->RequestAssetData<SSkeletalMeshAsset>(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
-			F32 aspectRatio = 1.0f;
-			F32 marginPercentage = 1.5f;
-			SVector2<F32> fov = { aspectRatio * 70.0f, 70.0f };
+			const F32 aspectRatio = 1.0f;
+			const F32 marginPercentage = 1.5f;
+			const SVector2<F32> fov = { aspectRatio * 70.0f, 70.0f };
 
 			STransform cameraTransform;
 			cameraTransform.Orbit(SVector4(), SMatrix::CreateRotationFromEuler(30.0f, 30.0f, 0.0f));
 			cameraTransform.Translate(SVector(meshAsset->BoundsCenter.X, meshAsset->BoundsCenter.Y, -UMathUtilities::GetFocusDistanceForBounds(meshAsset->BoundsCenter, SVector::GetAbsMaxKeepValue(meshAsset->BoundsMax, meshAsset->BoundsMin), fov, marginPercentage)));
-			SMatrix camView = cameraTransform.GetMatrix();
-			SMatrix camProjection = SMatrix::PerspectiveFovLH(UMath::DegToRad(fov.Y), aspectRatio, 0.001f, 100.0f);
+			const SMatrix camView = cameraTransform.GetMatrix();
+			const SMatrix camProjection = SMatrix::PerspectiveFovLH(UMath::DegToRad(fov.Y), aspectRatio, 0.001f, 100.0f);
 
 			renderView->ViewMatrix = camView;
 			renderView->ProjectionMatrix = camProjection;
@@ -243,7 +243,8 @@ namespace Havtorn
 		}
 			break;
 		case EAssetType::Material:
-		{	
+		{
+			// TODO.NW: Make a utility function to share this functionality with the material tool
 			CAssetRegistry* assetRegistry = GEngine::GetAssetRegistry();
 			SAssetReference defaultSkyboxRef = SAssetReference("Resources/DefaultSkybox.hva");
 			STextureCubeAsset* skybox = assetRegistry->RequestAssetData<STextureCubeAsset>(defaultSkyboxRef, CAssetRegistry::EditorManagerRequestID);
@@ -314,29 +315,112 @@ namespace Havtorn
 			break;
 		case EAssetType::SkeletalAnimation:
 		{
-			/*SSkeletalAnimationAsset* animationAsset = GEngine::GetAssetRegistry()->RequestAssetData<SSkeletalAnimationAsset>(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
+			// TODO.NW: Add utility function to render skeletal mesh, skeletal animation, and animated skeletal animation thumbnails
+			SSkeletalAnimationAsset* animationAsset = GEngine::GetAssetRegistry()->RequestAssetData<SSkeletalAnimationAsset>(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
 			SSkeletalMeshAsset* meshAsset = GEngine::GetAssetRegistry()->RequestAssetData<SSkeletalMeshAsset>(SAssetReference(animationAsset->RigPath), CAssetRegistry::EditorManagerRequestID);
-			F32 aspectRatio = 1.0f;
-			F32 marginPercentage = 1.5f;
-			SVector2<F32> fov = { aspectRatio * 70.0f, 70.0f };
+			const F32 aspectRatio = 1.0f;
+			const F32 marginPercentage = 1.5f;
+			const SVector2<F32> fov = { aspectRatio * 70.0f, 70.0f };
 
 			STransform cameraTransform;
 			cameraTransform.Orbit(SVector4(), SMatrix::CreateRotationFromEuler(30.0f, 30.0f, 0.0f));
 			cameraTransform.Translate(SVector(meshAsset->BoundsCenter.X, meshAsset->BoundsCenter.Y, -UMathUtilities::GetFocusDistanceForBounds(meshAsset->BoundsCenter, SVector::GetAbsMaxKeepValue(meshAsset->BoundsMax, meshAsset->BoundsMin), fov, marginPercentage)));
-			SMatrix camView = cameraTransform.GetMatrix();
-			SMatrix camProjection = SMatrix::PerspectiveFovLH(UMath::DegToRad(fov.Y), aspectRatio, 0.001f, 100.0f);
+			const SMatrix camView = cameraTransform.GetMatrix();
+			const SMatrix camProjection = SMatrix::PerspectiveFovLH(UMath::DegToRad(fov.Y), aspectRatio, 0.001f, 100.0f);
 
-			SRenderCommand command;
-			command.Type = ERenderCommandType::SkeletalMeshAssetThumbnail;
-			command.DrawCallData = meshAsset->DrawCallData;
-			
-			GEngine::GetAssetRegistry()->UnrequestAsset(SAssetReference(animationAsset->RigPath), CAssetRegistry::EditorManagerRequestID);
+			renderView->ViewMatrix = camView;
+			renderView->ProjectionMatrix = camProjection;
+
+			const std::vector<SMatrix> boneTransforms = GEngine::GetWorld()->GetSystem<CAnimatorGraphSystem>()->ReadAssetAnimationPose(filePath, 0.0f);
+			for (const SDrawCallData& data : meshAsset->DrawCallData)
+			{
+				SPrimitiveData primitiveData;
+				primitiveData.VertexBufferHandle = renderView->RenderResourceRegistry->DeclareVertexBuffer<SSkeletalMeshVertex>(&RenderManager->GetRenderStateManager().VertexBuffers[data.VertexBufferIndex], renderView->RenderViewID);
+				primitiveData.IndexBufferHandle = renderView->RenderResourceRegistry->DeclareIndexBuffer(&RenderManager->GetRenderStateManager().IndexBuffers[data.IndexBufferIndex], renderView->RenderViewID);
+				primitiveData.IndexCount = data.IndexCount;
+
+				SMeshDrawData meshDrawData;
+				meshDrawData.PrimitiveData = primitiveData;
+
+				if (!renderView->DrawData.SkeletalMeshDrawData.contains(assetID))
+					renderView->DrawData.SkeletalMeshDrawData.emplace(assetID, SSkeletalMeshDrawData{ .Transforms = { SMatrix::Identity }, .Entities = { SEntity::Null }, .Bones = boneTransforms });
+
+				SSkeletalMeshDrawData& skeletalMeshDrawData = renderView->DrawData.SkeletalMeshDrawData.at(assetID);
+				skeletalMeshDrawData.DrawData.push_back(meshDrawData);
+			}
+
+			struct SSkeletalMeshThumbnailPassData : public SRenderPassParams
+			{
+				SRenderResourceHandle ViewDataBufferHandle;
+				SRenderResourceHandle ObjectBufferHandle;
+				SRenderResourceHandle TransformBufferHandle;
+				SRenderResourceHandle BoneBufferHandle;
+				SRenderResourceHandle MainRenderTargetHandle;
+			};
+			renderView->RenderGraph.AddPass<SSkeletalMeshThumbnailPassData>("SkeletalMeshThumbnail",
+				[&](CRenderResourceRegistry& registry)
+				{
+					SSkeletalMeshThumbnailPassData passData;
+
+					passData.SetIsRootPass();
+
+					passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer", renderView->RenderViewID));
+					passData.ObjectBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SMatrix>("Object Data Buffer", renderView->RenderViewID));
+					passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+					passData.BoneBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SBoneBufferData>("Bone Buffer", renderView->RenderViewID));
+
+					passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
+
+					return passData;
+				},
+				[=](const SSkeletalMeshThumbnailPassData& data, CRenderResourceRegistry& registry, CRenderManager* renderManager, SRenderView& renderView)
+				{
+					SSkeletalMeshThumbnailRenderData rendererData;
+
+					SFrameBufferData frameBufferData;
+					frameBufferData.ToWorldFromCamera = renderView.ViewMatrix;
+					frameBufferData.ToCameraFromWorld = renderView.ViewMatrix.FastInverse();
+					frameBufferData.ToProjectionFromCamera = renderView.ProjectionMatrix;
+					frameBufferData.ToCameraFromProjection = renderView.ProjectionMatrix.Inverse();
+					frameBufferData.CameraPosition = renderView.ViewMatrix.GetTranslation4();
+
+					rendererData.ViewDataBuffer = registry.GetResource(data.ViewDataBufferHandle);
+					rendererData.ViewDataBuffer->DataBuffer->BindBuffer(frameBufferData);
+
+					SObjectBufferData objectBufferData;
+					objectBufferData.ToWorld = SMatrix::Identity;
+
+					rendererData.ObjectBuffer = registry.GetResource(data.ObjectBufferHandle);
+					rendererData.ObjectBuffer->DataBuffer->BindBuffer(objectBufferData);
+
+					SMainTargetRenderData targetRenderData;
+					targetRenderData.MainRenderTarget = registry.GetResource(data.MainRenderTargetHandle);
+
+					rendererData.TransformBuffer = registry.GetResource(data.TransformBufferHandle);
+					rendererData.BoneBuffer = registry.GetResource(data.BoneBufferHandle);
+
+					renderManager->ThumbnailRenderer.SetupRender(targetRenderData);
+
+					for (auto& [drawID, meshData] : renderView.DrawData.SkeletalMeshDrawData) // Skeletal Mesh Level
+					{
+						rendererData.TransformBuffer->DataBuffer->BindBuffer(meshData.Transforms);
+						rendererData.BoneBuffer->DataBuffer->BindBuffer(meshData.Bones);
+
+						for (const SMeshDrawData& drawData : meshData.DrawData) // Sub Mesh Level
+						{
+							rendererData.VertexBuffer = registry.GetResource(drawData.PrimitiveData.VertexBufferHandle);
+							rendererData.IndexBuffer = registry.GetResource(drawData.PrimitiveData.IndexBufferHandle);
+							rendererData.IndexCount = drawData.PrimitiveData.IndexCount;
+
+							renderManager->ThumbnailRenderer.RenderSkeletalMeshThumbnail(rendererData);
+						}
+					}
+				}
+			);
+
+			// TODO.NW: Figure out how this asset requesting should happen
+			//GEngine::GetAssetRegistry()->UnrequestAsset(SAssetReference(animationAsset->RigPath), CAssetRegistry::EditorManagerRequestID);
 			GEngine::GetAssetRegistry()->UnrequestAsset(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
-
-			command.BoneMatrices = GEngine::GetWorld()->GetSystem<CAnimatorGraphSystem>()->ReadAssetAnimationPose(filePath, 0.0f);
-			command.Matrices.emplace_back(camView);
-			command.Matrices.emplace_back(camProjection);
-			RenderManager->PushRenderCommand(command, assetID);*/
 		}
 			break;
 		case EAssetType::Texture:
@@ -413,54 +497,137 @@ namespace Havtorn
 		}
 	}
 
-	void CEditorResourceManager::AnimateAssetTexture(SEditorAssetRepresentation* /*assetRep*/, const std::string& /*filePath*/, const F32 /*animationTime*/) const
+	void CEditorResourceManager::AnimateAssetTexture(SEditorAssetRepresentation* assetRep, SRenderView* renderView, const std::string& filePath, const F32 animationTime) const
 	{
-		//U32 assetID = SAssetReference(assetRep->Name).UID;
+		U32 assetID = SAssetReference(assetRep->Name).UID;
 
-		//switch (assetRep->AssetType)
-		//{
-		//case EAssetType::SkeletalAnimation:
-		//{
-		//	SSkeletalAnimationAsset* animationAsset = GEngine::GetAssetRegistry()->RequestAssetData<SSkeletalAnimationAsset>(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
-		//	SSkeletalMeshAsset* meshAsset = GEngine::GetAssetRegistry()->RequestAssetData<SSkeletalMeshAsset>(SAssetReference(animationAsset->RigPath), CAssetRegistry::EditorManagerRequestID);
-		//	F32 aspectRatio = 1.0f;
-		//	F32 marginPercentage = 1.5f;
-		//	SVector2<F32> fov = { aspectRatio * 70.0f, 70.0f };
+		switch (assetRep->AssetType)
+		{
+		case EAssetType::SkeletalAnimation:
+		{
+			SSkeletalAnimationAsset* animationAsset = GEngine::GetAssetRegistry()->RequestAssetData<SSkeletalAnimationAsset>(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
+			SSkeletalMeshAsset* meshAsset = GEngine::GetAssetRegistry()->RequestAssetData<SSkeletalMeshAsset>(SAssetReference(animationAsset->RigPath), CAssetRegistry::EditorManagerRequestID);
+			const F32 aspectRatio = 1.0f;
+			const F32 marginPercentage = 1.5f;
+			const SVector2<F32> fov = { aspectRatio * 70.0f, 70.0f };
 
-		//	STransform cameraTransform;
-		//	cameraTransform.Orbit(SVector4(), SMatrix::CreateRotationFromEuler(30.0f, 30.0f, 0.0f));
-		//	cameraTransform.Translate(SVector(meshAsset->BoundsCenter.X, meshAsset->BoundsCenter.Y, -UMathUtilities::GetFocusDistanceForBounds(meshAsset->BoundsCenter, SVector::GetAbsMaxKeepValue(meshAsset->BoundsMax, meshAsset->BoundsMin), fov, marginPercentage)));
-		//	SMatrix camView = cameraTransform.GetMatrix();
-		//	SMatrix camProjection = SMatrix::PerspectiveFovLH(UMath::DegToRad(fov.Y), aspectRatio, 0.001f, 100.0f);
+			STransform cameraTransform;
+			cameraTransform.Orbit(SVector4(), SMatrix::CreateRotationFromEuler(30.0f, 30.0f, 0.0f));
+			cameraTransform.Translate(SVector(meshAsset->BoundsCenter.X, meshAsset->BoundsCenter.Y, -UMathUtilities::GetFocusDistanceForBounds(meshAsset->BoundsCenter, SVector::GetAbsMaxKeepValue(meshAsset->BoundsMax, meshAsset->BoundsMin), fov, marginPercentage)));
+			const SMatrix camView = cameraTransform.GetMatrix();
+			const SMatrix camProjection = SMatrix::PerspectiveFovLH(UMath::DegToRad(fov.Y), aspectRatio, 0.001f, 100.0f);
 
-		//	SRenderCommand command;
-		//	command.Type = ERenderCommandType::SkeletalMeshAssetThumbnail;
-		//	command.DrawCallData = meshAsset->DrawCallData;
+			renderView->ViewMatrix = camView;
+			renderView->ProjectionMatrix = camProjection;
 
-		//	GEngine::GetAssetRegistry()->UnrequestAsset(SAssetReference(animationAsset->RigPath), CAssetRegistry::EditorManagerRequestID);
-		//	GEngine::GetAssetRegistry()->UnrequestAsset(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
+			const std::vector<SMatrix> boneTransforms = GEngine::GetWorld()->GetSystem<CAnimatorGraphSystem>()->ReadAssetAnimationPose(filePath, animationTime);
+			for (const SDrawCallData& data : meshAsset->DrawCallData)
+			{
+				SPrimitiveData primitiveData;
+				primitiveData.VertexBufferHandle = renderView->RenderResourceRegistry->DeclareVertexBuffer<SSkeletalMeshVertex>(&RenderManager->GetRenderStateManager().VertexBuffers[data.VertexBufferIndex], renderView->RenderViewID);
+				primitiveData.IndexBufferHandle = renderView->RenderResourceRegistry->DeclareIndexBuffer(&RenderManager->GetRenderStateManager().IndexBuffers[data.IndexBufferIndex], renderView->RenderViewID);
+				primitiveData.IndexCount = data.IndexCount;
 
-		//	command.BoneMatrices = GEngine::GetWorld()->GetSystem<CAnimatorGraphSystem>()->ReadAssetAnimationPose(filePath, animationTime);
-		//	command.Matrices.emplace_back(camView);
-		//	command.Matrices.emplace_back(camProjection);
-		//	RenderManager->PushRenderCommand(command, assetID);
-		//	break;
-		//}
-		//case EAssetType::AudioClip: // TODO.NW: Play sound? Probably want to do that if selected and pressing play instead
-		//	break;
-		//case EAssetType::SpriteAnimation:
-		//	break;
-		//case EAssetType::StaticMesh:
-		//case EAssetType::SkeletalMesh:
-		//case EAssetType::Texture:
-		//case EAssetType::TextureCube:
-		//case EAssetType::Material:
-		//case EAssetType::Scene:
-		//case EAssetType::Sequencer:
-		//case EAssetType::None:
-		//default:
-		//	break;
-		//}
+				SMeshDrawData meshDrawData;
+				meshDrawData.PrimitiveData = primitiveData;
+
+				if (!renderView->DrawData.SkeletalMeshDrawData.contains(assetID))
+					renderView->DrawData.SkeletalMeshDrawData.emplace(assetID, SSkeletalMeshDrawData{ .Transforms = { SMatrix::Identity }, .Entities = { SEntity::Null }, .Bones = boneTransforms });
+
+				SSkeletalMeshDrawData& skeletalMeshDrawData = renderView->DrawData.SkeletalMeshDrawData.at(assetID);
+				skeletalMeshDrawData.DrawData.push_back(meshDrawData);
+			}
+
+			struct SSkeletalMeshThumbnailPassData : public SRenderPassParams
+			{
+				SRenderResourceHandle ViewDataBufferHandle;
+				SRenderResourceHandle ObjectBufferHandle;
+				SRenderResourceHandle TransformBufferHandle;
+				SRenderResourceHandle BoneBufferHandle;
+				SRenderResourceHandle MainRenderTargetHandle;
+			};
+			renderView->RenderGraph.AddPass<SSkeletalMeshThumbnailPassData>("SkeletalMeshThumbnail",
+				[&](CRenderResourceRegistry& registry)
+				{
+					SSkeletalMeshThumbnailPassData passData;
+
+					passData.SetIsRootPass();
+
+					passData.ViewDataBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SFrameBufferData>("View Data Buffer", renderView->RenderViewID));
+					passData.ObjectBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SMatrix>("Object Data Buffer", renderView->RenderViewID));
+					passData.TransformBufferHandle = passData.AddInput(registry.DeclareVertexBuffer<SMatrix>("Instanced Transform Buffer", renderView->RenderViewID, InstancedDrawInstanceLimit));
+					passData.BoneBufferHandle = passData.AddInput(registry.DeclareConstantBuffer<SBoneBufferData>("Bone Buffer", renderView->RenderViewID));
+
+					passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
+
+					return passData;
+				},
+				[=](const SSkeletalMeshThumbnailPassData& data, CRenderResourceRegistry& registry, CRenderManager* renderManager, SRenderView& renderView)
+				{
+					SSkeletalMeshThumbnailRenderData rendererData;
+
+					SFrameBufferData frameBufferData;
+					frameBufferData.ToWorldFromCamera = renderView.ViewMatrix;
+					frameBufferData.ToCameraFromWorld = renderView.ViewMatrix.FastInverse();
+					frameBufferData.ToProjectionFromCamera = renderView.ProjectionMatrix;
+					frameBufferData.ToCameraFromProjection = renderView.ProjectionMatrix.Inverse();
+					frameBufferData.CameraPosition = renderView.ViewMatrix.GetTranslation4();
+
+					rendererData.ViewDataBuffer = registry.GetResource(data.ViewDataBufferHandle);
+					rendererData.ViewDataBuffer->DataBuffer->BindBuffer(frameBufferData);
+
+					SObjectBufferData objectBufferData;
+					objectBufferData.ToWorld = SMatrix::Identity;
+
+					rendererData.ObjectBuffer = registry.GetResource(data.ObjectBufferHandle);
+					rendererData.ObjectBuffer->DataBuffer->BindBuffer(objectBufferData);
+
+					SMainTargetRenderData targetRenderData;
+					targetRenderData.MainRenderTarget = registry.GetResource(data.MainRenderTargetHandle);
+
+					rendererData.TransformBuffer = registry.GetResource(data.TransformBufferHandle);
+					rendererData.BoneBuffer = registry.GetResource(data.BoneBufferHandle);
+
+					renderManager->ThumbnailRenderer.SetupRender(targetRenderData);
+
+					for (auto& [drawID, meshData] : renderView.DrawData.SkeletalMeshDrawData) // Skeletal Mesh Level
+					{
+						rendererData.TransformBuffer->DataBuffer->BindBuffer(meshData.Transforms);
+						rendererData.BoneBuffer->DataBuffer->BindBuffer(meshData.Bones);
+
+						for (const SMeshDrawData& drawData : meshData.DrawData) // Sub Mesh Level
+						{
+							rendererData.VertexBuffer = registry.GetResource(drawData.PrimitiveData.VertexBufferHandle);
+							rendererData.IndexBuffer = registry.GetResource(drawData.PrimitiveData.IndexBufferHandle);
+							rendererData.IndexCount = drawData.PrimitiveData.IndexCount;
+
+							renderManager->ThumbnailRenderer.RenderSkeletalMeshThumbnail(rendererData);
+						}
+					}
+				}
+			);
+
+			// TODO.NW: Figure out how this asset requesting should happen
+			//GEngine::GetAssetRegistry()->UnrequestAsset(SAssetReference(animationAsset->RigPath), CAssetRegistry::EditorManagerRequestID);
+			GEngine::GetAssetRegistry()->UnrequestAsset(SAssetReference(filePath), CAssetRegistry::EditorManagerRequestID);
+			
+			break;
+		}
+		case EAssetType::AudioClip: // TODO.NW: Play sound? Probably want to do that if selected and pressing play instead
+			break;
+		case EAssetType::SpriteAnimation:
+			break;
+		case EAssetType::StaticMesh:
+		case EAssetType::SkeletalMesh:
+		case EAssetType::Texture:
+		case EAssetType::TextureCube:
+		case EAssetType::Material:
+		case EAssetType::Scene:
+		case EAssetType::Sequencer:
+		case EAssetType::None:
+		default:
+			break;
+		}
 	}
 
 	std::string CEditorResourceManager::CreateAsset(const std::string& destinationPath, const SAssetFileHeader& fileHeader) const

@@ -20,6 +20,7 @@ namespace Havtorn
 		static constexpr U64 AssetRegistryRequestID = 100;
 		static constexpr U64 RenderManagerRequestID = 200;
 		static constexpr U64 EditorManagerRequestID = 300;
+		static constexpr U64 EditorManagerUtilityRequestID = 310;
 
 		CMulticastDelegate<const std::string&> OnAssetReloaded;
 
