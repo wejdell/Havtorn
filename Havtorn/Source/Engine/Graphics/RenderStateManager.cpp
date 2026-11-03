@@ -250,10 +250,7 @@ namespace Havtorn
         case EShaderType::Vertex:
         {
             if (VertexShaders[index] != nullptr)
-            {
-                VertexShaders[index]->Release();
                 delete VertexShaders[index];
-            }
 
             VertexShaders[index] = new CShader(fileName, RHI, shaderType);
             outData = VertexShaders[index]->GetCompiledData();
@@ -262,10 +259,7 @@ namespace Havtorn
         case EShaderType::Geometry:
         {
             if (GeometryShaders[index] != nullptr)
-            {
-                GeometryShaders[index]->Release();
-                delete GeometryShaders[index];
-            }
+               delete GeometryShaders[index];
 
             GeometryShaders[index] = new CShader(fileName, RHI, shaderType);
         }
@@ -273,10 +267,7 @@ namespace Havtorn
         case EShaderType::Pixel:
         {
             if (PixelShaders[index] != nullptr)
-            {
-                PixelShaders[index]->Release();
                 delete PixelShaders[index];
-            }
 
             PixelShaders[index] = new CShader(fileName, RHI, shaderType);
         }

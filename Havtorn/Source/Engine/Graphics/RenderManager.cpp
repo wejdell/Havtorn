@@ -1081,12 +1081,6 @@ namespace Havtorn
 				fullscreenRenderData.TextureResource1 = registry.GetResource(data.MainRenderTargetHandle);
 				renderManager->FullscreenRenderer.Render(fullscreenRenderData);
 
-				fullscreenRenderData.PixelShader = EPixelShaders::FullscreenLuminance;
-				fullscreenRenderData.BlendState = EBlendStates::Disable;
-				fullscreenRenderData.RenderTarget = registry.GetResource(data.BloomBufferTextureHandle);
-				fullscreenRenderData.TextureResource1 = registry.GetResource(data.MainRenderTargetHandle);
-				renderManager->FullscreenRenderer.Render(fullscreenRenderData);
-
 				SGaussianBlurRenderData blurRenderData;
 				blurRenderData.RenderTarget = registry.GetResource(data.BloomBufferTextureHandle);
 				blurRenderData.HalfResolutionTexture = registry.GetResource(data.HalfResolutionTextureHandle);
