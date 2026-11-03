@@ -129,18 +129,7 @@ namespace Havtorn
 	{
 		RenderStateManager->TrySetPipelineStateObject(StaticMeshEditorGBufferPassPSOIndex);
 		
-		// TODO.NW: Figure out a solution for this, can this be done at the render graph level?
-		//const bool renderingPreviewEntity = std::ranges::find(entities, WorldEditorRenderExemptEntity) != entities.end();
-		//if (renderingPreviewEntity)
-		//{
-		//	GBuffer.ReleaseRenderTargets();
-		//	GBuffer.SetAsActiveTarget(&IntermediateDepth, false);
-		//	GBufferDataInstanced(command);
-		//	GBuffer.SetAsActiveTarget(&IntermediateDepth, true);
-		//	return;
-		//}
-
-		RenderStateManager->IASetVertexBuffers(0, { passData.VertexBuffer, passData.TransformBuffer, editorPassData.EntityBuffer });
+		RenderStateManager->IASetVertexBuffers(0, { passData.VertexBuffer, editorPassData.EntityBuffer, passData.TransformBuffer });
 		RenderStateManager->IASetIndexBuffer(*passData.IndexBuffer->DataBuffer);
 
 		RenderStateManager->PSSetResources(5, passData.MaterialTextures);

@@ -233,6 +233,8 @@ namespace Havtorn
 		friend CFullscreenRenderer;
 
 	public:
+		static constexpr U32 SkipEditorRenderDrawID = 3333333310;
+
 		CRenderManager() = default;
 		~CRenderManager();
 		bool Init(CRHI* rhi, CPlatformManager* windowHandler);

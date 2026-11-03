@@ -358,7 +358,7 @@ namespace Havtorn
 		const bool deferCommand = meshComponent->Owner == editorRenderExemptEntity;
 		U32 drawID = meshComponent->AssetReference.UID + UComponentAlgo::CalculateAggregateMaterialID(materialComp);
 		if (deferCommand)
-			drawID += 1000;
+			drawID = CRenderManager::SkipEditorRenderDrawID;
 
 		// TODO.NW: Consider making a utility function along the lines of GetBoundingSphere(asset, transformMatrix);
 		const SMatrix& transformMatrix = transformComp->Transform.GetMatrix();
@@ -395,7 +395,7 @@ namespace Havtorn
 		const bool deferCommand = meshComponent->Owner == editorRenderExemptEntity;
 		U32 drawID = meshComponent->AssetReference.UID + UComponentAlgo::CalculateAggregateMaterialID(materialComp);
 		if (deferCommand)
-			drawID += 1000;
+			drawID = CRenderManager::SkipEditorRenderDrawID;
 
 		// TODO.NW: Consider making a utility function along the lines of GetBoundingSphere(asset, transformMatrix);
 		const SMatrix& transformMatrix = transformComp->Transform.GetMatrix();

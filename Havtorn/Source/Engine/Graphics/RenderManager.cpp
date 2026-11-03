@@ -475,7 +475,9 @@ namespace Havtorn
 							rendererData.IndexCount = drawData.PrimitiveData.IndexCount;
 							rendererData.InstanceCount = STATIC_U32(meshData.Transforms.size());
 
-							if (runEditorDataPasses)
+							// TODO.NW: Check this in full scene, do we need to make sure it ends up at the back of the list?
+							// Do we need to rebind outputs (call SetupRender again)?
+							if (runEditorDataPasses && drawID != CRenderManager::SkipEditorRenderDrawID)
 								renderManager->GeometryRenderer.RenderStaticMesh(rendererData, editorData);
 							else
 								renderManager->GeometryRenderer.RenderStaticMesh(rendererData);
@@ -510,7 +512,9 @@ namespace Havtorn
 							rendererData.IndexCount = drawData.PrimitiveData.IndexCount;
 							rendererData.InstanceCount = STATIC_U32(meshData.Transforms.size());
 
-							if (runEditorDataPasses)
+							// TODO.NW: Check this in full scene, do we need to make sure it ends up at the back of the list?
+							// Do we need to rebind outputs (call SetupRender again)?
+							if (runEditorDataPasses && drawID != CRenderManager::SkipEditorRenderDrawID)
 								renderManager->GeometryRenderer.RenderSkeletalMesh(rendererData, editorData);
 							else
 								renderManager->GeometryRenderer.RenderSkeletalMesh(rendererData);
