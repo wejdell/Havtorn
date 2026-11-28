@@ -156,4 +156,20 @@ namespace Havtorn
 		SRenderResourceHandle SecondaryOptionalTextureHandle;
 		SRenderResourceHandle MainRenderTargetHandle;
 	};
+
+	// TODO.NW: #EditorRender Maybe see if we can override the finalize pass in the editor project to draw editor data and world pos, this is needed here for dependency there.
+	// The debug rendering might be editor only though, so could potentially move the whole thing to the editor project.
+	struct SEditorWidgetPassData : public SRenderPassParams
+	{
+		SRenderResourceHandle ViewDataBufferHandle;
+		SRenderResourceHandle TransformBufferHandle;
+		SRenderResourceHandle UVRectBufferHandle;
+		SRenderResourceHandle ColorBufferHandle;
+		SRenderResourceHandle EntityBufferHandle;
+
+		SRenderResourceHandle RenderTargetHandle;
+		SRenderResourceHandle GBufferWorldPositionTargetHandle;
+		SRenderResourceHandle GBufferEditorDataTargetHandle;
+		SRenderResourceHandle DepthTargetHandle;
+	};
 }

@@ -60,19 +60,6 @@ namespace Havtorn
 			ProcessRenderView(renderView, scene.get(), { viewMatrix, projectionMatrix }, true);
 		}
 
-		struct SEditorWidgetPassData : public SRenderPassParams
-		{
-			SRenderResourceHandle ViewDataBufferHandle;
-			SRenderResourceHandle TransformBufferHandle;
-			SRenderResourceHandle UVRectBufferHandle;
-			SRenderResourceHandle ColorBufferHandle;
-			SRenderResourceHandle EntityBufferHandle;
-
-			SRenderResourceHandle RenderTargetHandle;
-			SRenderResourceHandle GBufferWorldPositionTargetHandle;
-			SRenderResourceHandle GBufferEditorDataTargetHandle;
-			SRenderResourceHandle DepthTargetHandle;
-		};
 		renderView->RenderGraph.AddPass<SEditorWidgetPassData>("EditorWidgetPass",
 			[&](CRenderResourceRegistry& registry)
 			{
@@ -98,6 +85,9 @@ namespace Havtorn
 			},
 			[](const SEditorWidgetPassData& data, CRenderResourceRegistry& registry, CRenderManager* renderManager, SRenderView& renderView)
 			{
+				if (renderManager->GetRenderViewMode() == ERenderViewMode::Game)
+					return;
+
 				SFrameBufferData frameBufferData;
 				frameBufferData.ToWorldFromCamera = renderView.ViewMatrix;
 				frameBufferData.ToCameraFromWorld = renderView.ViewMatrix.FastInverse();

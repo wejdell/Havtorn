@@ -134,7 +134,6 @@ namespace Havtorn
 				view.RenderResourceRegistry->ClearSharedResources();
 				view.RenderTarget.ClearTexture();
 
-				CheckRenderViewMode(renderViewID);
 				view.RenderGraph.Execute(this, view);
 
 				if (WorldPlayState != EWorldPlayState::Playing)
@@ -557,7 +556,7 @@ namespace Havtorn
 				renderView->RenderGraph.AddDependency<SGBufferBasePassData, SGeometryDepthCopyPassData>();
 
 				passData.DepthTextureHandle = passData.AddInput(registry.DeclareRenderDepth("Intermediate Depth", ERenderResourceFormat::R24G8_Typeless, renderView));
-				passData.DepthRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Depth Copy Target", ERenderResourceFormat::R32_Float, renderView));
+				passData.DepthRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Depth Copy", ERenderResourceFormat::R32_Float, renderView));
 
 				return passData;
 			},
@@ -1001,6 +1000,9 @@ namespace Havtorn
 			},
 			[](const SDebugDrawPassData& data, CRenderResourceRegistry& registry, CRenderManager* renderManager, SRenderView& renderView)
 			{
+				if (renderManager->WorldPlayState == EWorldPlayState::Playing || renderManager->CurrentRenderViewMode == ERenderViewMode::Game)
+					return;
+
 				SDebugRenderData rendererData;
 				rendererData.ObjectBuffer = registry.GetResource(data.DebugObjectBufferHandle);
 				SDebugShapeObjectBufferData bufferData;
@@ -1171,6 +1173,8 @@ namespace Havtorn
 			}
 		);
 
+		const bool runDebugPass = WorldPlayState != EWorldPlayState::Playing && CurrentRenderViewMode != ERenderViewMode::All && CurrentRenderViewMode != ERenderViewMode::Game;
+
 		renderView->RenderGraph.AddPass<SFinalizePassData>("Finalize",
 			[&](CRenderResourceRegistry& registry)
 			{
@@ -1183,41 +1187,26 @@ namespace Havtorn
 				//ShadowAtlasDepth.SetAsPSResourceOnSlot(0);
 				////RenderFullscreenPass(EPixelShaders::FullscreenCopyDepth, EBlendStates::Disable);
 
-				// TODO.NW: Figure out what we can do debug wise. By setting dependencies we should
-				// be able to automatically disable passes that aren't used. What can we do to override
+				// TODO.NW: Figure out what we can do debug wise. What can we do to override
 				// Rasterizer states globally (for geometry) for wireframe debugging?
 				// if (!RenderManager->ParseDebugBuffer)
-				if (CurrentRenderViewMode != ERenderViewMode::GBufferAlbedo)
+				
+				if (runDebugPass)
 				{
-					renderView->RenderGraph.AddDependency<SGammaCorrectionPassData, SFinalizePassData>();
+					registry.RenderManager->SetRenderDebugParams(renderView, registry, passData);
 				}
 				else
 				{
-					renderView->RenderGraph.AddDependency<SGBufferBasePassData, SFinalizePassData>();
-					passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer Albedo", ERenderResourceFormat::R8G8B8A8_UnsignedNormalizedInt, renderView));
-					passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
+					renderView->RenderGraph.AddDependency<SGammaCorrectionPassData, SFinalizePassData>();
 				}
-				// 
-				//else
-				//{
-				//	passData.AddProducer<SGeometryBasePassData>();
-				//	passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer Albedo Texture", ERenderResourceFormat::R16G16B16A16_Float, renderView));
-				//	passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture("Main Render Target", &renderView->RenderTarget));
-				//}
 
 				return passData;
 			},
 			[](const SFinalizePassData& data, CRenderResourceRegistry& registry, CRenderManager* renderManager, SRenderView& /*renderView*/)
 			{
-				SFullscreenRenderData rendererData;
-				rendererData.RenderTarget = registry.GetResource(data.MainRenderTargetHandle);
-				if (rendererData.RenderTarget != nullptr)
+				if (renderManager->WorldPlayState != EWorldPlayState::Playing && renderManager->CurrentRenderViewMode != ERenderViewMode::All && renderManager->CurrentRenderViewMode != ERenderViewMode::Game)
 				{
-					rendererData.TextureResource1 = registry.GetResource(data.PrimaryOptionalTextureHandle);
-					//rendererData.TextureResource2 = registry.GetResource(data.SecondaryOptionalTextureHandle);
-					rendererData.PixelShader = EPixelShaders::FullscreenCopy;
-					rendererData.BlendState = EBlendStates::Disable;
-					renderManager->FullscreenRenderer.Render(rendererData);
+					renderManager->RunRenderDebug(registry, data);
 				}
 			}
 		);
@@ -1420,121 +1409,143 @@ namespace Havtorn
 		RHI->DebugLiveObjects();
 	}
 
-	// TODO.NW: Figure out how to implement this as a render debug data feature in the finalize pass of default render passes
-	void CRenderManager::CheckRenderViewMode(const U64 /*renderViewID*/)
+	void CRenderManager::SetRenderDebugParams(SRenderView* renderView, CRenderResourceRegistry& registry, SFinalizePassData& passData)
 	{
-	//	if (!RenderThreadRenderViews->contains(renderViewID))
-	//		return;
+		switch (CurrentRenderViewMode)
+		{
+		case ERenderViewMode::Depth:
+		{
+			renderView->RenderGraph.AddDependency<SGeometryDepthCopyPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Depth Copy", ERenderResourceFormat::R32_Float, renderView));
+			break;
+		}
+		case ERenderViewMode::GBufferAlbedo:
+		{
+			renderView->RenderGraph.AddDependency<SGeometryDecalPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer Albedo", ERenderResourceFormat::R8G8B8A8_UnsignedNormalizedInt, renderView));
+			break;
+		}
+		case ERenderViewMode::GBufferNormals:
+		{
+			renderView->RenderGraph.AddDependency<SGeometryDecalPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer World Normal", ERenderResourceFormat::R16G16B16A16_SignedNormalizedInt, renderView));
+			break;
+		}
+		case ERenderViewMode::GBufferMaterials:
+		{
+			renderView->RenderGraph.AddDependency<SGeometryDecalPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer Material", ERenderResourceFormat::R8G8B8A8_UnsignedNormalizedInt, renderView));
+			break;
+		}
+		case ERenderViewMode::SSAO:
+		{
+			renderView->RenderGraph.AddDependency<SSSAOPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("SSAO Blur Texture", ERenderResourceFormat::R16G16B16A16_Float, renderView));
+			break;
+		}
+		case ERenderViewMode::DeferredLighting:
+		{
+			renderView->RenderGraph.AddDependency<SLightPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Lit Scene", ERenderResourceFormat::R16G16B16A16_Float, renderView));
+			break;
+		}
+		case ERenderViewMode::VolumetricLighting:
+		{
+			// TODO.NW: Note that we're not storing the blurred accumulation in a separate render target anymore, which means we can't both depend on the blur pass and render to the right target.
+			// Figure out the nicest method here, currently the accumulation will just not be blurred, despite relying on the blur pass.
+			renderView->RenderGraph.AddDependency<SVolumetricBlurPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Volumetric Accumulation", ERenderResourceFormat::R16G16B16A16_Float, renderView, ERenderTextureSizeHint::HalfResolution));
+			break;
+		}
+		case ERenderViewMode::Bloom:
+		{
+			renderView->RenderGraph.AddDependency<SBloomPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Bloom Buffer", ERenderResourceFormat::R16G16B16A16_Float, renderView));
+			passData.SecondaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Render Target Copy", ERenderResourceFormat::R16G16B16A16_Float, renderView));
+			break;
+		}
+		case ERenderViewMode::Tonemapping:
+		{
+			renderView->RenderGraph.AddDependency<STonemappingPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Tonemapped Texture", ERenderResourceFormat::R16G16B16A16_Float, renderView));
+			break;
+		}
+		case ERenderViewMode::Antialiasing:
+		{
+			renderView->RenderGraph.AddDependency<SAntialiasingPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddOutput(registry.DeclareRenderTexture("Antialiased Target", ERenderResourceFormat::R16G16B16A16_Float, renderView));
+			passData.SecondaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("Tonemapped Texture", ERenderResourceFormat::R16G16B16A16_Float, renderView));
+			break;
+		}
+		case ERenderViewMode::EditorData:
+		{
+			renderView->RenderGraph.AddDependency<SEditorWidgetPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer Editor Data", ERenderResourceFormat::R32G32_UnsignedInt, renderView));
+			break;
+		}
+		case ERenderViewMode::WorldPosition:
+		{
+			renderView->RenderGraph.AddDependency<SEditorWidgetPassData, SFinalizePassData>();
+			passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer World Position", ERenderResourceFormat::R32G32B32A32_Float, renderView));
+			break;
+		}
+		}
 
-	//	switch (CurrentRenderViewMode)
-	//	{
-	//	case Havtorn::ERenderViewMode::All:
-	//		break;
-	//	case Havtorn::ERenderViewMode::Depth:
-	//	{
-	//		RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		DepthCopy.SetAsPSResourceOnSlot(0);
-	//		RenderFullscreenPass(EPixelShaders::FullscreenCopyDepth, EBlendStates::Disable);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::GBufferAlbedo:
-	//	{
-	//		RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		GBuffer.SetAsPSResourceOnSlot(CGBuffer::EGBufferTextures::Albedo, 0);
-	//		RenderFullscreenPass(EPixelShaders::FullscreenCopy, EBlendStates::Disable);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::GBufferNormals:
-	//	{
-	//		RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		GBuffer.SetAsPSResourceOnSlot(CGBuffer::EGBufferTextures::Normal, 0);
-	//		RenderFullscreenPass(EPixelShaders::FullscreenCopy, EBlendStates::Disable);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::GBufferMaterials:
-	//	{
-	//		RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		GBuffer.SetAsPSResourceOnSlot(CGBuffer::EGBufferTextures::Material, 0);
-	//		RenderFullscreenPass(EPixelShaders::FullscreenCopy, EBlendStates::Disable);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::SSAO:
-	//	{
-	//		//RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		//SSAOBlurTexture.SetAsPSResourceOnSlot(0);
-	//		//RenderFullscreenPass(EPixelShaders::FullscreenCopy, EBlendStates::Disable);
+		passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
+	}
 
-	//		AddRenderGraphPass(CHavtornStaticString<RenderDebugNameMaxSize>("SSAO Isolated")
-	//		, [this, renderViewID]()
-	//		{
-	//			SRenderPassResourceDeclaration data;
-	//			data.Inputs.emplace_back(SRenderResourceDescription{ .Name = {"SSAO Blur Texture"}, .PipelineStage = EShaderType::Pixel, .Type = ERenderResourceType::ShaderResourceView, .BindSlot = 0 }, &SSAOBlurTexture);
-	//			data.Outputs.emplace_back(SRenderResourceDescription{ .Name = {"Main Render Target"}, .Type = ERenderResourceType::RenderTargetView }, &RenderThreadRenderViews->at(renderViewID).RenderTarget);
-	//			return data;
-	//		}
-	//		, [](CRenderManager* renderManager)
-	//		{
-	//			renderManager->RenderFullscreenPass(EPixelShaders::FullscreenCopy, EBlendStates::Disable);
-	//		}
-	//		);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::DeferredLighting:
-	//	{
-	//		RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		LitScene.SetAsPSResourceOnSlot(0);
-	//		RenderFullscreenPass(EPixelShaders::FullscreenCopy, EBlendStates::Disable);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::VolumetricLighting:
-	//	{
-	//		RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		VolumetricAccumulationBuffer.SetAsPSResourceOnSlot(0);
-	//		RenderFullscreenPass(EPixelShaders::FullscreenCopy, EBlendStates::Disable);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::Bloom:
-	//	{
-	//		RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		VignetteTexture.SetAsPSResourceOnSlot(0);
-	//		HalfSizeTexture.SetAsPSResourceOnSlot(1);
-	//		RenderFullscreenPass(EPixelShaders::FullscreenDifference, EBlendStates::Disable);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::Tonemapping:
-	//	{
-	//		RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		TonemappedTexture.SetAsPSResourceOnSlot(0);
-	//		RenderFullscreenPass(EPixelShaders::FullscreenCopy, EBlendStates::Disable);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::Antialiasing:
-	//	{
-	//		RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		AntiAliasedTexture.SetAsPSResourceOnSlot(0);
-	//		TonemappedTexture.SetAsPSResourceOnSlot(1);
-	//		RenderFullscreenPass(EPixelShaders::FullscreenDifference, EBlendStates::Disable);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::EditorData:
-	//	{
-	//		RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		GBuffer.SetAsPSResourceOnSlot(CGBuffer::EGBufferTextures::EditorData, 0);
-	//		RenderFullscreenPass(EPixelShaders::FullscreenEditorData, EBlendStates::Disable);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::WorldPosition:
-	//	{
-	//		RenderThreadRenderViews->at(renderViewID).RenderTarget.SetAsActiveTarget();
-	//		GBuffer.SetAsPSResourceOnSlot(CGBuffer::EGBufferTextures::WorldPosition, 0);
-	//		RenderFullscreenPass(EPixelShaders::FullscreenWorldPosition, EBlendStates::Disable);
-	//	}
-	//	break;
-	//	case Havtorn::ERenderViewMode::Count:
-	//		break;
-	//	default:
-	//		break;
-	//	}
+	void CRenderManager::RunRenderDebug(CRenderResourceRegistry& registry, const SFinalizePassData& passData)
+	{
+		SFullscreenRenderData rendererData;
+		rendererData.RenderTarget = registry.GetResource(passData.MainRenderTargetHandle);
+		
+		if (rendererData.RenderTarget == nullptr)
+			return;
+
+		// TODO.NW: Make sure that there's no overlap between editor data textures being bound (specifically the UINT32 one) and other shaders being executed,
+		// once the resource registry access has been centralized to the render thread.
+
+		rendererData.TextureResource1 = registry.GetResource(passData.PrimaryOptionalTextureHandle);
+		rendererData.PixelShader = EPixelShaders::FullscreenCopy;
+		rendererData.BlendState = EBlendStates::Disable;
+
+		switch (CurrentRenderViewMode)
+		{
+		case ERenderViewMode::Depth:
+		{
+			rendererData.PixelShader = EPixelShaders::FullscreenCopyDepth;
+			break;
+		}
+		case ERenderViewMode::EditorData:
+		{
+			rendererData.PixelShader = EPixelShaders::FullscreenEditorData;
+			break;
+		}
+		case ERenderViewMode::WorldPosition:
+		{
+			rendererData.PixelShader = EPixelShaders::FullscreenWorldPosition;
+			break;
+		}
+		case ERenderViewMode::Bloom: [[fallthrough]];
+		case ERenderViewMode::Antialiasing:
+		{
+			rendererData.TextureResource2 = registry.GetResource(passData.SecondaryOptionalTextureHandle);
+			rendererData.PixelShader = EPixelShaders::FullscreenDifference;
+			break;
+		}
+		case ERenderViewMode::GBufferAlbedo: [[fallthrough]];
+		case ERenderViewMode::GBufferNormals: [[fallthrough]];
+		case ERenderViewMode::GBufferMaterials: [[fallthrough]];
+		case ERenderViewMode::SSAO: [[fallthrough]];
+		case ERenderViewMode::DeferredLighting: [[fallthrough]];
+		case ERenderViewMode::VolumetricLighting: [[fallthrough]];
+		case ERenderViewMode::Tonemapping:
+		{
+			break;
+		}
+		}
+
+		FullscreenRenderer.Render(rendererData);
 	}
 
 	void CRenderManager::CycleRenderViewMode(const SInputActionPayload payload)

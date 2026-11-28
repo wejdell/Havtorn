@@ -89,6 +89,9 @@ namespace Havtorn
 
 	void CSpriteRenderer::SetupWidgetRender(const SGeometryConstantRenderData& constantData, const SMainTargetRenderData& targetData, const SEditorRenderData& editorPassData)
 	{
+		RenderStateManager->PSClearSlot(2);
+		RenderStateManager->PSClearSlot(21);
+
 		RenderStateManager->VSSetConstantBuffer(0, *constantData.ViewDataBuffer->DataBuffer);
 		RenderStateManager->PSSetConstantBuffer(0, *constantData.ViewDataBuffer->DataBuffer);
 		RenderStateManager->GSSetConstantBuffer(0, *constantData.ViewDataBuffer->DataBuffer);

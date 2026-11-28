@@ -64,10 +64,10 @@ namespace Havtorn
 
 			for (Ptr<CScene>& scene : scenes)
 			{
-				SFrustum cameraFrustum = SFrustum(cameraData.TransformComponent->Transform.GetMatrix(), cameraData.CameraComponent->ProjectionMatrix);
-				SFrustumConstituents constituents = cameraFrustum.GetConstituents();
-				for (const SVector& cameraVertex : constituents.Vertices)
-					GDebugDraw::AddPoint(cameraVertex, SColor::Magenta, 0.0f, true, 0.05f);
+				//SFrustum cameraFrustum = SFrustum(cameraData.TransformComponent->Transform.GetMatrix(), cameraData.CameraComponent->ProjectionMatrix);
+				//SFrustumConstituents constituents = cameraFrustum.GetConstituents();
+				//for (const SVector& cameraVertex : constituents.Vertices)
+				//	GDebugDraw::AddPoint(cameraVertex, SColor::Magenta, 0.0f, true, 0.05f);
 
 				ProcessRenderView(renderView, scene.get(), { cameraData.TransformComponent->Transform.GetMatrix(), cameraData.CameraComponent->ProjectionMatrix }, false);
 			}

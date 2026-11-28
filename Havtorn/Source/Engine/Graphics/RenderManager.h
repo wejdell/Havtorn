@@ -11,6 +11,7 @@
 #include "Renderers/ThumbnailRenderer.h"
 #include "RenderTextureFactory.h"
 #include "RenderStateManager.h"
+#include "DefaultRenderPassData.h"
 #include "GraphicsEnums.h"
 #include "GraphicsMaterial.h"
 #include "RenderGraph.h"
@@ -303,7 +304,8 @@ namespace Havtorn
 		void InitShadowmapAtlas(SVector2<F32> atlasResolution);
 		void InitShadowmapLOD(SVector2<F32> topLeftCoordinate, const SVector2<F32>& widthAndHeight, const SVector2<F32>& depth, const SVector2<F32>& atlasResolution, U16 mapsInLod, U16 startIndex);
 
-		void CheckRenderViewMode(const U64 renderViewID);
+		void SetRenderDebugParams(SRenderView* renderView, CRenderResourceRegistry& registry, SFinalizePassData& passData);
+		void RunRenderDebug(CRenderResourceRegistry& registry, const SFinalizePassData& passData);
 		void CycleRenderViewMode(const SInputActionPayload payload);
 
 		void UnrequestRenderView(const U64& renderViewID, std::map<U64, SRenderView>* collection, CRenderResourceRegistry* registry);
