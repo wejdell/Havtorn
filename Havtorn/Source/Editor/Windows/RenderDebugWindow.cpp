@@ -127,6 +127,8 @@ namespace Havtorn
 					+ "\n"
 					+ "Type: " + magic_enum::enum_name(resource.Description.Type).data()
 					+ "\n"
+					+ "Format: " + magic_enum::enum_name(resource.Description.Format).data()
+					+ "\n"
 					+ "Is Imported: " + (resource.Description.IsImported ? "True" : "False")
 					+ "\n"
 					+ "Size: " + (resource.IsTextureType() ? (std::to_string(resource.Description.Size2D.X) + "x" + std::to_string(resource.Description.Size2D.Y)) : std::to_string(resource.Description.Size));

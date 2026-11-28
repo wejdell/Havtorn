@@ -1172,7 +1172,7 @@ namespace Havtorn
 		);
 
 		renderView->RenderGraph.AddPass<SFinalizePassData>("Finalize",
-			[&](CRenderResourceRegistry& /*registry*/)
+			[&](CRenderResourceRegistry& registry)
 			{
 				SFinalizePassData passData;
 				passData.SetIsRootPass();
@@ -1187,7 +1187,16 @@ namespace Havtorn
 				// be able to automatically disable passes that aren't used. What can we do to override
 				// Rasterizer states globally (for geometry) for wireframe debugging?
 				// if (!RenderManager->ParseDebugBuffer)
-				renderView->RenderGraph.AddDependency<SGammaCorrectionPassData, SFinalizePassData>();
+				if (CurrentRenderViewMode != ERenderViewMode::GBufferAlbedo)
+				{
+					renderView->RenderGraph.AddDependency<SGammaCorrectionPassData, SFinalizePassData>();
+				}
+				else
+				{
+					renderView->RenderGraph.AddDependency<SGBufferBasePassData, SFinalizePassData>();
+					passData.PrimaryOptionalTextureHandle = passData.AddInput(registry.DeclareRenderTexture("GBuffer Albedo", ERenderResourceFormat::R8G8B8A8_UnsignedNormalizedInt, renderView));
+					passData.MainRenderTargetHandle = passData.AddOutput(registry.DeclareRenderTexture(&renderView->RenderTarget, renderView->RenderViewID));
+				}
 				// 
 				//else
 				//{
@@ -1198,15 +1207,18 @@ namespace Havtorn
 
 				return passData;
 			},
-			[](const SFinalizePassData& /*data*/, CRenderResourceRegistry& /*registry*/, CRenderManager* /*renderManager*/, SRenderView& /*renderView*/)
+			[](const SFinalizePassData& data, CRenderResourceRegistry& registry, CRenderManager* renderManager, SRenderView& /*renderView*/)
 			{
-				//SFullscreenRenderData rendererData;
-				//rendererData.TextureResource1 = registry.GetResource(data.PrimaryOptionalTextureHandle);
-				////rendererData.TextureResource2 = registry.GetResource(data.SecondaryOptionalTextureHandle);
-				//rendererData.RenderTarget = registry.GetResource(data.MainRenderTargetHandle);
-				//rendererData.PixelShader = EPixelShaders::FullscreenCopy;
-				//rendererData.BlendState = EBlendStates::Disable;
-				//renderManager->FullscreenRenderer.Render(rendererData);
+				SFullscreenRenderData rendererData;
+				rendererData.RenderTarget = registry.GetResource(data.MainRenderTargetHandle);
+				if (rendererData.RenderTarget != nullptr)
+				{
+					rendererData.TextureResource1 = registry.GetResource(data.PrimaryOptionalTextureHandle);
+					//rendererData.TextureResource2 = registry.GetResource(data.SecondaryOptionalTextureHandle);
+					rendererData.PixelShader = EPixelShaders::FullscreenCopy;
+					rendererData.BlendState = EBlendStates::Disable;
+					renderManager->FullscreenRenderer.Render(rendererData);
+				}
 			}
 		);
 	}

@@ -15,6 +15,8 @@
 #include <MathTypes/Sphere.h>
 #include <MathTypes/Frustum.h>
 
+#include <Graphics/Debug/DebugDrawUtility.h>
+
 namespace Havtorn
 {
 	CRenderSystem::CRenderSystem(CRenderManager* renderManager, CWorld* world)
@@ -62,7 +64,12 @@ namespace Havtorn
 
 			for (Ptr<CScene>& scene : scenes)
 			{
-				ProcessRenderView(renderView, scene.get(), { cameraData.TransformComponent->Transform.GetMatrix(), cameraData.CameraComponent->ProjectionMatrix }, true);
+				SFrustum cameraFrustum = SFrustum(cameraData.TransformComponent->Transform.GetMatrix(), cameraData.CameraComponent->ProjectionMatrix);
+				SFrustumConstituents constituents = cameraFrustum.GetConstituents();
+				for (const SVector& cameraVertex : constituents.Vertices)
+					GDebugDraw::AddPoint(cameraVertex, SColor::Magenta, 0.0f, true, 0.05f);
+
+				ProcessRenderView(renderView, scene.get(), { cameraData.TransformComponent->Transform.GetMatrix(), cameraData.CameraComponent->ProjectionMatrix }, false);
 			}
 
 			// TODO.NW: Skip editor data if Game view mode is active as well
