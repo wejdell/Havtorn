@@ -74,6 +74,7 @@ namespace Havtorn
 				}
 				else
 				{
+					// TODO.NW: Add debug draw function that takes a frustum and draws only that (separate from draw camera)
 					SFrustumConstituents constituents = DebugFrustum.GetConstituents();
 					GDebugDraw::AddLine(constituents.Vertices[0], constituents.Vertices[1], SColor::Magenta, 0.0f);
 					GDebugDraw::AddLine(constituents.Vertices[0], constituents.Vertices[3], SColor::Magenta, 0.0f);
