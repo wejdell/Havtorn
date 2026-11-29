@@ -154,6 +154,9 @@ namespace Havtorn
 		const SInputAction clearSelection = { EInputButton::Esc, EInputContext::Editor };
 		MapEvent(EInputActionEvent::ClearSelection, clearSelection);
 
+		const SInputAction freezeRendering = { EInputButton::F6, EInputContext::Editor | EInputContext::InGame };
+		MapEvent(EInputActionEvent::FreezeRendering, freezeRendering);
+
 		return true;
 	}
 

@@ -39,6 +39,7 @@ namespace Havtorn
 		GridSnapping,
 		ToggleCursor,
 		ClearSelection,
+		FreezeRendering,
 		Count
 	};
 

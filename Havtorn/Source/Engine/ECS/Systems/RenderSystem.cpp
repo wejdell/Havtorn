@@ -10,6 +10,7 @@
 #include "Graphics/RenderResourceRegistry.h"
 #include "ECS/ComponentAlgo.h"
 #include "Input/Input.h"
+#include "Input/InputMapper.h"
 #include "Assets/AssetRegistry.h"
 
 #include <MathTypes/Sphere.h>
@@ -26,6 +27,7 @@ namespace Havtorn
 	{
 		StateManager = &RenderManager->GetRenderStateManager();
 		AssetRegistry = GEngine::GetAssetRegistry();
+		GEngine::GetInput()->GetActionDelegate(EInputActionEvent::FreezeRendering).AddMember(this, &CRenderSystem::FreezeRendering);
 	}
 
 	void CRenderSystem::Update(std::vector<Ptr<CScene>>& scenes)
@@ -64,10 +66,28 @@ namespace Havtorn
 
 			for (Ptr<CScene>& scene : scenes)
 			{
-				//SFrustum cameraFrustum = SFrustum(cameraData.TransformComponent->Transform.GetMatrix(), cameraData.CameraComponent->ProjectionMatrix);
-				//SFrustumConstituents constituents = cameraFrustum.GetConstituents();
-				//for (const SVector& cameraVertex : constituents.Vertices)
-				//	GDebugDraw::AddPoint(cameraVertex, SColor::Magenta, 0.0f, true, 0.05f);
+				if (IsUpdatingDebugFrustum)
+				{
+					// TODO.NW: This is hacky but I didn't want to save last frame's value. Should clean this up for the actual freeze render logic though.
+					// It should also only track only the one master camera.
+					DebugFrustum = SFrustum(cameraData.TransformComponent->Transform.GetMatrix(), cameraData.CameraComponent->ProjectionMatrix);
+				}
+				else
+				{
+					SFrustumConstituents constituents = DebugFrustum.GetConstituents();
+					GDebugDraw::AddLine(constituents.Vertices[0], constituents.Vertices[1], SColor::Magenta, 0.0f);
+					GDebugDraw::AddLine(constituents.Vertices[0], constituents.Vertices[3], SColor::Magenta, 0.0f);
+					GDebugDraw::AddLine(constituents.Vertices[0], constituents.Vertices[4], SColor::Magenta, 0.0f);
+					GDebugDraw::AddLine(constituents.Vertices[2], constituents.Vertices[1], SColor::Magenta, 0.0f);
+					GDebugDraw::AddLine(constituents.Vertices[2], constituents.Vertices[3], SColor::Magenta, 0.0f);
+					GDebugDraw::AddLine(constituents.Vertices[1], constituents.Vertices[5], SColor::Magenta, 0.0f);
+					GDebugDraw::AddLine(constituents.Vertices[3], constituents.Vertices[7], SColor::Magenta, 0.0f);
+					GDebugDraw::AddLine(constituents.Vertices[6], constituents.Vertices[7], SColor::Magenta, 0.0f);
+					GDebugDraw::AddLine(constituents.Vertices[6], constituents.Vertices[5], SColor::Magenta, 0.0f);
+					GDebugDraw::AddLine(constituents.Vertices[6], constituents.Vertices[2], SColor::Magenta, 0.0f);
+					GDebugDraw::AddLine(constituents.Vertices[4], constituents.Vertices[5], SColor::Magenta, 0.0f);
+					GDebugDraw::AddLine(constituents.Vertices[4], constituents.Vertices[7], SColor::Magenta, 0.0f);
+				}
 
 				ProcessRenderView(renderView, scene.get(), { cameraData.TransformComponent->Transform.GetMatrix(), cameraData.CameraComponent->ProjectionMatrix }, false);
 			}
@@ -783,5 +803,14 @@ namespace Havtorn
 		}
 
 		return std::tuple(textureHandles, bufferData);
+	}
+
+	void CRenderSystem::FreezeRendering(const SInputActionPayload payload)
+	{
+		if (payload.Event != EInputActionEvent::FreezeRendering)
+			return;
+
+		// TODO.NW: Should actually freeze rendering so you can accurately debug culling and so on
+		IsUpdatingDebugFrustum = !IsUpdatingDebugFrustum;
 	}
 }

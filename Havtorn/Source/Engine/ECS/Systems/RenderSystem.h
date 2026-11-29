@@ -9,6 +9,8 @@
 #include "Graphics/Renderers/GeometryRenderer.h"
 #include "Graphics/Renderers/LightRenderer.h"
 #include "MathTypes/Sphere.h"
+#include "MathTypes/Frustum.h"
+#include "Input/InputTypes.h"
 
 namespace Havtorn
 {
@@ -79,11 +81,15 @@ namespace Havtorn
 		ENGINE_API SStaticMeshDrawData* ProcessStaticGeometry(SRenderView* renderView, const std::vector<SDrawCallData>& drawCallData, const std::vector<SGraphicsMaterialAsset*>& materialAssets, const SSceneLightCollection& sceneLights, const bool doCulling, const SSphere& boundingSphere, const SFrustum& viewFrustum, const SMatrix& meshTransformMatrix, const U32 drawID, const U32 meshAssetID, const U64 assetRequester) const;
 		ENGINE_API SMaterialProcessingResult ProcessMaterialData(SRenderView* renderView, const SEngineGraphicsMaterial& material, const U64 assetRequester) const;
 
+		void FreezeRendering(const SInputActionPayload payload);
+
 	private:
 		CRenderManager* RenderManager = nullptr;
 		CRenderStateManager* StateManager = nullptr;
 		CAssetRegistry* AssetRegistry = nullptr;
 		CWorld* World = nullptr;
 		DelegateHandle Handle = {};
+		SFrustum DebugFrustum = { SMatrix::Identity, SMatrix::Identity };
+		bool IsUpdatingDebugFrustum = true;
 	};
 }
