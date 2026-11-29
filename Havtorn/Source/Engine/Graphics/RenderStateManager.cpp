@@ -701,20 +701,35 @@ namespace Havtorn
         DepthStencilStates[STATIC_U8(depthStencilState)]->SetDepthStencilState(stencilRef);
     }
 
-    void CRenderStateManager::OMSetRenderTargets(U8 numberOfTargets, ID3D11RenderTargetView* const* targetViews, ID3D11DepthStencilView* depthStencilView) const
-    {
-        Context->OMSetRenderTargets(numberOfTargets, targetViews, depthStencilView);
-    }
-
     void CRenderStateManager::OMSetRenderTargets(const std::vector<SRenderResource*>& targets, const SRenderResource* depth)
     {
         std::vector<ID3D11RenderTargetView*> rtvs;
-        for (SRenderResource* resource : targets)
-            rtvs.emplace_back(resource->RenderTexture->GetRenderTargetView());
+        //std::vector<const D3D11_VIEWPORT*> viewports;
 
-        ID3D11DepthStencilView* dsv = depth != nullptr ? depth->RenderTexture->GetDepthStencilView() : nullptr;
+        for (SRenderResource* resource : targets)
+        {
+            if (resource->RenderTexture != nullptr)
+            {
+                rtvs.emplace_back(resource->RenderTexture->GetRenderTargetView());
+                //viewports.emplace_back(resource->RenderTexture->GetViewport().GetDirectXViewport());
+            }
+        }
+
+        if (rtvs.empty())
+        {
+            Context->OMSetRenderTargets(0, nullptr, nullptr);
+            Context->RSSetViewports(0, nullptr);
+            return;
+        }
         
-        Context->OMSetRenderTargets(STATIC_U32(rtvs.size()), rtvs.data(), dsv);
+        const U32 numberOfTargets = STATIC_U32(rtvs.size());
+        ID3D11DepthStencilView* dsv = depth != nullptr ? depth->RenderTexture->GetDepthStencilView() : nullptr;
+        Context->OMSetRenderTargets(numberOfTargets, rtvs.data(), dsv);
+        
+        // TODO.NW: Figure out a smarter multi viewport setting. This will try to set viewports with seemingly garbage values.
+        // Tightening up the RHI in the next pass might solve this.
+        //Context->RSSetViewports(numberOfTargets, viewports[0]);
+        targets[0]->RenderTexture->GetViewport().SetViewport();
     }
 
     void CRenderStateManager::Draw(U32 vertexCount, U32 startVertexLocation) const
@@ -788,7 +803,7 @@ namespace Havtorn
             IndexBuffers[i].Release();
         }
 
-        OMSetRenderTargets(0, nullptr, nullptr);
+        OMSetRenderTargets({ nullptr }, nullptr);
         Context->Flush();
     }
 

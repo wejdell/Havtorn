@@ -15,6 +15,10 @@ namespace Havtorn
 		, MinDepth(minDepth)
 		, MaxDepth(maxDepth)
 	{
+		if (DirectXViewport != nullptr)
+			delete DirectXViewport;
+
+		DirectXViewport = new D3D11_VIEWPORT{ .TopLeftX = TopLeftX, .TopLeftY = TopLeftY, .Width = Width, .Height = Height, .MinDepth = MinDepth, .MaxDepth = MaxDepth };
 	}
 
 	void CRenderViewport::SetViewport() const
@@ -29,8 +33,23 @@ namespace Havtorn
 		Context->RSSetViewports(1, &viewport);
 	}
 
+	SVector2<F32> CRenderViewport::GetTopLeft() const
+	{
+		return SVector2<F32>(TopLeftX, TopLeftY);
+	}
+
 	SVector2<F32> CRenderViewport::GetResolution() const
 	{
 		return SVector2<F32>(Width, Height);
+	}
+
+	SVector2<F32> CRenderViewport::GetDepth() const
+	{
+		return SVector2<F32>(MinDepth, MaxDepth);
+	}
+	
+	const D3D11_VIEWPORT* CRenderViewport::GetDirectXViewport() const
+	{
+		return DirectXViewport;
 	}
 }

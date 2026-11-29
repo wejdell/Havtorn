@@ -692,7 +692,7 @@ namespace Havtorn
 		for (const SShadowmapViewData& data : viewData)
 		{
 			const CRenderViewport shadowmapViewport = StateManager->Viewports[data.ShadowmapViewportIndex];
-			const SVector2<F32> shadowmapStartingUV = { shadowmapViewport.TopLeftX / shadowAtlasResolution.X, shadowmapViewport.TopLeftY / shadowAtlasResolution.Y };
+			const SVector2<F32> shadowmapStartingUV = shadowmapViewport.GetTopLeft() / shadowAtlasResolution;
 
 			bufferData.emplace_back(SShadowmapBufferData
 				{
